@@ -18,6 +18,10 @@ import { useRouter } from 'next/navigation'
 import AWS from 'aws-sdk'
 import dynamic from 'next/dynamic'
 import QnaNotice from '../post/QnaNotice'
+import {
+  AbsenceReviewVideoNotice,
+  AbsenceMakeupClassNotice
+} from '../post/AbsenceNotice'
 
 Quill.register('modules/ImageResize', ImageResize)
 
@@ -587,12 +591,12 @@ const EditorComponent = ({
             </div>
           </>
         )}
+        {boardType === 0 && selectedBoard === 14 && (
+          <AbsenceReviewVideoNotice />
+        )}
         {boardType === 0 && selectedBoard === 19 && (
           <>
-            <NoticeContainer>
-              <strong>* 글을 작성해 주시면 따로 댓글이 달리지 않아도 신청이 된 것입니다.</strong>
-              <br />
-              <br />
+            <AbsenceMakeupClassNotice>
               <strong>• 목동 시대인재 (수/18:30~22:00)</strong>
               <br />
               학원 주소: 양천구 목동서로 225(예술인회관)
@@ -628,7 +632,7 @@ const EditorComponent = ({
               <br />
               수업 교실: 301호
               <br />
-            </NoticeContainer>
+            </AbsenceMakeupClassNotice>
             <br />
           </>
         )}

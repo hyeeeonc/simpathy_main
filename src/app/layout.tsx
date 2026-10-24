@@ -21,17 +21,17 @@ const notoSansKr = Noto_Sans_KR({
 export const metadata: Metadata = {
   metadataBase: new URL('https://simchanwoo.com'),
   title: '심찬우의 공감연구소',
-  description: '정도를 걷는다, 때를 기다린다.',
+  description: '우리, 마지막이라는 이름으로',
   openGraph: {
     title: '심찬우의 공감연구소',
-    description: '정도를 걷는다, 때를 기다린다.',
+    description: '우리, 마지막이라는 이름으로',
     images: {
       url: '/images/common/openg.png',
     },
   },
   twitter: {
     title: '심찬우의 공감연구소',
-    description: '정도를 걷는다, 때를 기다린다.',
+    description: '우리, 마지막이라는 이름으로',
     images: {
       url: '/images/common/openg.png',
     },

@@ -10,6 +10,7 @@ import getCurrentUser from '@/services/getCurrentUser'
 import PostUserName from '@/containers/post/PostUserName'
 import ReplyList from '@/containers/post/ReplyList'
 import FileList from '@/containers/post/FileList'
+import { AbsenceMakeupClassNotice, AbsenceReviewVideoNotice } from '@/containers/post/AbsenceNotice'
 
 const PostPage = async (props: any) => {
   const post_id = Number(props.params.postid)
@@ -83,6 +84,12 @@ const PostPage = async (props: any) => {
           {/* <div className="text-sky-800 text-2xl font-bold mb-[100px]"></div> */}
         </div>
         <FileList files={currentFiles} />
+          {board_id === 14 && (
+            <AbsenceReviewVideoNotice />
+          )}
+          {board_id === 19 && (
+            <AbsenceMakeupClassNotice />
+          )}
         <div
           className="border-solid border-b border-b-gray-300 py-[20px] view ql-editor"
           dangerouslySetInnerHTML={{ __html: currentPost.post_contents }}
