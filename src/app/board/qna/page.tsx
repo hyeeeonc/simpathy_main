@@ -1,4 +1,5 @@
 import BoardPagination from '@/containers/board/BoardPagination'
+import { getPageNumber } from '@/services/board/pageNumber'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import QnaBoardTable from '@/containers/board/QnaBoardTable'
@@ -46,14 +47,7 @@ const BoardPage = async (props: any) => {
 
   const pageSize = 15 // 한 페이지당 노출할 post 개수
 
-  const pageHandler = () => {
-    const page = props.searchParams.page
-    if (!/^\d+$/.test(page) || page === undefined || page === null) return 1
-    else if (Number(page) < 1) return 1
-    else return Number(page)
-  }
-
-  const page = pageHandler()
+  const page = getPageNumber(props.searchParams.page, pageSize)
 
   const searchText = props.searchParams.search
   const isAnswered = props.searchParams.isAnswered
