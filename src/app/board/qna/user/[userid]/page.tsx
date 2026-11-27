@@ -2,7 +2,6 @@ import { formatSeoulDate } from '@/utils/date'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import QnaBoardTable from '@/containers/board/QnaBoardTable'
-// import qnaPagination from '@/services/board/qnaPagination'
 
 export const revalidate = 1
 

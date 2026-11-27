@@ -1,4 +1,5 @@
 import { formatSeoulDate } from '@/utils/date'
+import { getQnaSearchConditions } from '@/services/board/qnaPagination'
 import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getPageNumber } from '@/services/board/pageNumber'
@@ -6,25 +7,8 @@ import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import QnaBoardTable from '@/containers/board/QnaBoardTable'
 
-// import qnaPagination from '@/services/board/qnaPagination'
 
 export const revalidate = 1
-interface WhereCondition {
-  post_isAnswered?: number | undefined
-  post_qnatype?: '문학' | '독서' | '기타' | undefined
-  post_qnatarget?:
-    | '기출문제'
-    | '강의'
-    | '기타'
-    | '교재(강의교재)'
-    | '교재(학습자료)'
-    | undefined
-  OR?: {
-    post_title?: { contains: string } | undefined
-    post_contents?: { contains: string } | undefined
-  }[]
-  user_id: string
-}
 
 const BoardPage = async (props: any) => {
   const user = await getCurrentUser()
@@ -32,8 +16,6 @@ const BoardPage = async (props: any) => {
   if (!user) {
     return <div>로그인이 필요합니다.</div>
   }
-
-  // const posts = await prisma.qnapost.findMany()
 
   if (user?.grade_id === undefined || user?.grade_id > 2) {
     return (
@@ -47,51 +29,22 @@ const BoardPage = async (props: any) => {
 
   const page = getPageNumber(props.searchParams.page, pageSize)
 
-  const searchText = props.searchParams.search
-  const isAnswered = props.searchParams.isAnswered
-  const qnaType = props.searchParams.qnaType
-  const qnaTarget = props.searchParams.qnaTarget
-
-  const whereCondition: WhereCondition = {
-    post_isAnswered:
-      isAnswered === '0' || isAnswered === '1' || isAnswered === '2'
-        ? Number(isAnswered)
-        : undefined,
-    post_qnatype:
-      qnaType === '문학' || qnaType === '독서' || qnaType === '기타'
-        ? qnaType
-        : undefined,
-    post_qnatarget:
-      qnaTarget === '기출문제' ||
-      qnaTarget === '강의' ||
-      qnaTarget === '기타' ||
-      qnaTarget === '교재(강의교재)' ||
-      qnaTarget === '교재(학습자료)'
-        ? qnaTarget
-        : undefined,
+  const where = {
+    ...getQnaSearchConditions(props.searchParams),
     user_id: '(알 수 없음)',
   }
 
-  if (searchText) {
-    whereCondition.OR = [
-      { post_title: { contains: searchText } },
-      { post_contents: { contains: searchText } },
-    ]
-  }
-
   const posts = await prisma.qnapost.findMany({
-    where: whereCondition,
+    where,
     take: pageSize,
     skip: (page - 1) * pageSize,
-    orderBy: {
-      post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-    },
+    orderBy: [{ post_upload_time: 'desc' }, { post_id: 'desc' }],
   })
 
   const postsWithReplyCount = await withReplyCounts(posts, 'qna')
 
   const totalPost = await prisma.qnapost.count({
-    where: whereCondition,
+    where,
   })
 
   const totalPage = Math.ceil(totalPost / pageSize)
