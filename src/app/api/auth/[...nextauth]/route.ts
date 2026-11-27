@@ -19,8 +19,7 @@ const handler = NextAuth({
       async authorize(credentials) {
         if (!credentials) return null
         try {
-          const user = await signInUser(credentials.user_id, credentials.user_pw)
-          return user && { ...user, id: user.email }
+          return await signInUser(credentials.user_id, credentials.user_pw)
         } catch {
           throw new Error('로그인 처리 중 오류가 발생했습니다.')
         }
@@ -30,17 +29,29 @@ const handler = NextAuth({
 
   session: {
     strategy: 'jwt',
-    maxAge: 3 * 24 * 60 * 60, // 30 days
+    maxAge: 3 * 24 * 60 * 60,
   },
 
   callbacks: {
     async jwt({ token, user }) {
-      return { ...token, ...user }
+      const email = user?.email ?? token.email
+      if (!email) throw new Error('세션의 사용자 ID가 없습니다.')
+
+      // Replace legacy token payloads when NextAuth refreshes the session.
+      return {
+        sub: user?.id ?? token.sub ?? email,
+        email,
+        name: user?.name ?? token.name,
+      }
     },
 
     async session({ session, token }) {
-      session.user = token as any
-      return session
+      if (!token.email) throw new Error('세션의 사용자 ID가 없습니다.')
+
+      return {
+        expires: session.expires,
+        user: { email: token.email, name: token.name ?? null },
+      }
     },
   },
 
