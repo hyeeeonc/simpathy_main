@@ -2,7 +2,6 @@ import { formatSeoulDate } from '@/utils/date'
 import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardTable from '@/containers/board/BoardTable'
 import prisma from '@/libs/prisma'
-import getCurrentUser from '@/services/getCurrentUser'
 import { getPaginatedPosts } from '@/services/board/pagination'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getPageNumber } from '@/services/board/pageNumber'
@@ -14,7 +13,6 @@ const BoardPage = async (props: any) => {
 
   const searchText = props.searchParams.search
   const searchType = props.searchParams.searchType
-  // let posts = await pagination(0, page, pageSize, searchText, searchType)
   let { posts, totalPost } = await getPaginatedPosts(
     0,
     page,

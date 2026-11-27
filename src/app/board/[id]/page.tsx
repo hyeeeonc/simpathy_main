@@ -41,7 +41,6 @@ const BoardPage = async (props: any) => {
   )
   const totalPage = Math.ceil(totalPost / pageSize)
 
-  // let posts = await pagination(board_id, page, pageSize, searchText, searchType)
 
   if (page === 1) {
     const noticePosts = await prisma.post.findMany({

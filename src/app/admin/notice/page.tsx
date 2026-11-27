@@ -31,7 +31,7 @@ const BoardPage = async (props: any) => {
 
   const searchText = "(알 수 없음)"
   const searchType = "fornotice"
-  let { posts, totalPost } = await getPaginatedPosts(
+  const { posts, totalPost } = await getPaginatedPosts(
     board_id,
     page,
     pageSize,
