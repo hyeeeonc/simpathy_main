@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { ImageResize } from 'quill-image-resize-module-ts'
 import AWS from 'aws-sdk'
+import { formatSeoulDate } from '@/utils/date'
+import type { modal } from '@prisma/client'
 import {
   Input,
   Select,
@@ -52,40 +54,18 @@ const StyledVideo = styled.div`
 `
 
 interface ModalEditorProps {
-  modal: any
+  modal: modal
 }
 
-const ModalEditor = ({ modal = {} }: ModalEditorProps) => {
+const ModalEditor = ({ modal }: ModalEditorProps) => {
   const quillInstance = useRef<ReactQuill>(null)
   const [contents, setContents] = useState(modal.modal_contents)
   const [modalEndTime, setModalEndTime] = useState('')
 
-  // Helper: Convert UTC to Local
-  const convertUTCToLocal = (utcDateTime: string) => {
-    const utcDate = new Date(utcDateTime)
-    // 한국 시간(KST, UTC+9)으로 변환
-    const localDate = new Date(utcDate.getTime() + 9 * 60 * 60 * 1000) // 9시간 더하기
-    return localDate.toISOString().slice(0, 16) // 'YYYY-MM-DDTHH:mm' 형식으로 반환
-  }
-
-  // Helper: Convert Local to UTC
-  const convertLocalToUTC = (localDateTime: string) => {
-    const [date, time] = localDateTime.split('T')
-    const [hour, minute] = time.split(':')
-    const localDate = new Date(date)
-    localDate.setHours(parseInt(hour), parseInt(minute), 0, 0) // 입력받은 시간만큼 설정
-
-    // localDate를 그대로 ISO 형식으로 변환 (UTC 타임존으로 저장됨)
-    return localDate.toISOString() // 2024-12-31T14:59:00.000Z (UTC)
-  }
-
   useEffect(() => {
-    if (modal.modal_endtime) {
-      // console.log('modal.modal_endtime', modal.modal_endtime)
-      const localTime = convertUTCToLocal(modal.modal_endtime)
-      // console.log('localTime', localTime)
-      setModalEndTime(localTime)
-    }
+    setModalEndTime(
+      formatSeoulDate(modal.modal_endtime, true).replaceAll('.', '-').replace(' ', 'T'),
+    )
   }, [modal.modal_endtime])
 
   const imageHandler = async () => {
@@ -166,6 +146,11 @@ const ModalEditor = ({ modal = {} }: ModalEditorProps) => {
       alert('내용을 입력해주세요')
       return
     }
+    const expiration = new Date(`${modalEndTime}:00+09:00`)
+    if (Number.isNaN(expiration.getTime())) {
+      alert('만료 시간을 입력해주세요.')
+      return
+    }
     try {
       const response = await fetch('/api/modal/updateModal', {
         method: 'PUT',
@@ -174,7 +159,7 @@ const ModalEditor = ({ modal = {} }: ModalEditorProps) => {
         },
         body: JSON.stringify({
           modal_contents: contents,
-          modal_endtime: convertLocalToUTC(modalEndTime),
+          modal_endtime: expiration.toISOString(),
         }),
       })
 
@@ -196,7 +181,7 @@ const ModalEditor = ({ modal = {} }: ModalEditorProps) => {
     <>
       <StyledVideo>
         <Input
-          label="만료 시간"
+          label="만료 시간 (한국 시간)"
           id="modalEndTime"
           type="datetime-local"
           value={modalEndTime}

@@ -10,7 +10,7 @@ const EditorComponent = dynamic(
 const AdminModalPage = async (props: any) => {
   const currentUser = await getCurrentUser()
 
-  const currentModal: any = await prisma.modal.findUnique({
+  const currentModal = await prisma.modal.findUnique({
     where: { modal_id: 1 },
   })
 
@@ -21,7 +21,11 @@ const AdminModalPage = async (props: any) => {
           <div className="text-sky-800 text-3xl font-bold mb-10 ">
             팝업 공지 관리
           </div>
-          <EditorComponent modal={currentModal} />
+          {currentModal ? (
+            <EditorComponent modal={currentModal} />
+          ) : (
+            <p>팝업 공지 설정이 없습니다.</p>
+          )}
         </div>
       </>
     )

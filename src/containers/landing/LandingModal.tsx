@@ -6,11 +6,7 @@ async function LandingModal() {
     where: { modal_id: 1 },
   })
 
-  return (
-    <>
-      <MainModal modal={modal} />
-    </>
-  )
+  return modal ? <MainModal modal={modal} /> : null
 }
 
 export default LandingModal
