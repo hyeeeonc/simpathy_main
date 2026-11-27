@@ -1,8 +1,7 @@
+import BoardPagination from '@/containers/board/BoardPagination'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import QnaReplyTable from '@/containers/board/QnaReplyTable'
-import QnaPagination from '@/containers/board/QnaPagination'
-import QnaReplyPagenation from '@/containers/board/QnaReplyPagenation'
 
 interface WhereCondition {
   post_isAnswered?: number | undefined
@@ -133,8 +132,7 @@ const QnaReplyPage = async (props: any) => {
             {user_id} 답변 목록
           </div>
           <QnaReplyTable userId={user_id} replies={replies} />
-          <QnaReplyPagenation
-            userId={user_id}
+          <BoardPagination
             page={page}
             totalPage={totalPage}
           />

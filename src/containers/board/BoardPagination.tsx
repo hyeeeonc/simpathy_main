@@ -1,83 +1,62 @@
 'use client'
-import Link from 'next/link'
+
 import { useRouter } from 'next/navigation'
 import { Button, CardFooter, IconButton } from '@material-tailwind/react'
 
-const BoardPagination = ({
-  isAdmin = false,
-  board_id,
+const PAGES_PER_SECTION = 5
+
+export default function BoardPagination({
   page,
   totalPage,
 }: {
-  isAdmin?: boolean
-  board_id: number
   page: number
   totalPage: number
-}) => {
+}) {
   const router = useRouter()
-  const pageSize = 5
-  const currentSection = Math.floor((page - 1) / pageSize)
-  const currentStartPage = currentSection * pageSize + 1
-  const currentEndPage = Math.min((currentSection + 1) * pageSize, totalPage)
+  if (totalPage < 1) return null
 
-  const navigatePage = (page: number) => {
+  const section = Math.floor((Math.min(page, totalPage) - 1) / PAGES_PER_SECTION)
+  const start = section * PAGES_PER_SECTION + 1
+  const end = Math.min(start + PAGES_PER_SECTION - 1, totalPage)
+  const pages = Array.from({ length: end - start + 1 }, (_, index) => start + index)
+
+  const navigatePage = (targetPage: number) => {
     const url = new URL(window.location.href)
-    const queryParams = url.searchParams
-
-    // 쿼리 파라미터를 문자열로 변환
-    const queryParamsString = Array.from(queryParams)
-      .filter(([key]) => key !== 'page')
-      .map(([key, value]) => `${key}=${value}`)
-      .join('&')
-    if (board_id === 0) router.push(`/board?page=${page}&${queryParamsString}`)
-    else if (isAdmin) router.push(`/admin/notice?page=${page}&${queryParamsString}`)
-    else router.push(`/board/${board_id}?page=${page}&${queryParamsString}`)
+    url.searchParams.set('page', String(targetPage))
+    router.push(`${url.pathname}${url.search}`)
   }
-  const nextSectionHandler = () => {
-    if (currentEndPage === totalPage) return
-    navigatePage(currentEndPage + 1)
-  }
-
-  const prevSectionHandler = () => {
-    if (currentStartPage === 1) return
-    navigatePage(currentStartPage - 1)
-  }
-
-  const pageList = Array(currentEndPage - currentStartPage + 1).fill(0)
 
   return (
-    <>
-      <CardFooter className="flex items-center justify-between border-t border-blue-gray-50 p-4">
-        <Button
-          disabled={currentStartPage === 1 ? true : false}
-          variant="text"
-          size="sm"
-          onClick={prevSectionHandler}
-        >
-          &lt; 이전
-        </Button>
-        <div className="flex items-center gap-2">
-          {pageList.map((_, index) => (
-            <IconButton
-              variant={page === currentStartPage + index ? 'outlined' : 'text'}
-              size="sm"
-              onClick={() => navigatePage(currentStartPage + index)}
-            >
-              {currentStartPage + index}
-            </IconButton>
-          ))}
-        </div>
-        <Button
-          disabled={currentEndPage === totalPage ? true : false}
-          variant="text"
-          size="sm"
-          onClick={nextSectionHandler}
-        >
-          다음 &gt;
-        </Button>
-      </CardFooter>
-    </>
+    <CardFooter className="flex items-center justify-between border-t border-blue-gray-50 p-4">
+      <Button
+        disabled={start === 1}
+        variant="text"
+        size="sm"
+        onClick={() => navigatePage(start - 1)}
+      >
+        &lt; 이전
+      </Button>
+      <div className="flex items-center gap-2">
+        {pages.map(pageNumber => (
+          <IconButton
+            key={pageNumber}
+            variant={page === pageNumber ? 'outlined' : 'text'}
+            aria-current={page === pageNumber ? 'page' : undefined}
+            size="sm"
+            onClick={() => navigatePage(pageNumber)}
+          >
+            {pageNumber}
+          </IconButton>
+        ))}
+      </div>
+      <Button
+        disabled={end === totalPage}
+        variant="text"
+        size="sm"
+        onClick={() => navigatePage(end + 1)}
+      >
+        다음 &gt;
+      </Button>
+    </CardFooter>
   )
 }
-
-export default BoardPagination

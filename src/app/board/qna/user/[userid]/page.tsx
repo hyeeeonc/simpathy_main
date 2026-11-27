@@ -1,7 +1,6 @@
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import QnaBoardTable from '@/containers/board/QnaBoardTable'
-import QnaPagination from '@/containers/board/QnaPagination'
 // import qnaPagination from '@/services/board/qnaPagination'
 
 export const revalidate = 1

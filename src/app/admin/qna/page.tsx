@@ -1,8 +1,8 @@
+import BoardPagination from '@/containers/board/BoardPagination'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import QnaBoardTable from '@/containers/board/QnaBoardTable'
 
-import AdminQnaPagination from '@/containers/board/AdminQnaPagination'
 // import qnaPagination from '@/services/board/qnaPagination'
 
 export const revalidate = 1
@@ -158,7 +158,7 @@ const BoardPage = async (props: any) => {
 
         <>
           <QnaBoardTable isAdmin={true} isUser={false} posts={formattedPosts} currentUser={user} />
-          <AdminQnaPagination page={page} totalPage={totalPage} />
+          <BoardPagination page={page} totalPage={totalPage} />
         </>
       </div>
     </>
