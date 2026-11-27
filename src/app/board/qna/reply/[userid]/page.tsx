@@ -8,7 +8,7 @@ import QnaReplyTable from '@/containers/board/QnaReplyTable'
 
 const QnaReplyPage = async (props: any) => {
   const user = await getCurrentUser()
-  const user_id = props.params.userid
+  const user_id = decodeURIComponent(props.params.userid)
 
   if (
     !user ||

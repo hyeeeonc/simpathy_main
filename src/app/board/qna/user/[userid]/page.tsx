@@ -6,7 +6,7 @@ import QnaBoardTable from '@/containers/board/QnaBoardTable'
 export const revalidate = 1
 
 const BoardPage = async (props: any) => {
-  const user_id = props.params.userid
+  const user_id = decodeURIComponent(props.params.userid)
   const user = await getCurrentUser()
 
   if (!user) {
