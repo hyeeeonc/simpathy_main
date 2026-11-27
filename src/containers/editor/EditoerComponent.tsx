@@ -231,6 +231,8 @@ const EditorComponent = ({
   }
 
   const FileHandler = async (post_id: number) => {
+    if (selectedFiles.length === 0) return
+
     try {
       const uploadedUrls = []
       for (let i = 0; i < selectedFiles.length; i++) {
