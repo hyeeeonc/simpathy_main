@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { signIn } from 'next-auth/react'
+import { getCsrfToken } from 'next-auth/react'
 
 function getCallbackUrl() {
-  const { origin, search } = window.location
+  const { origin, protocol, search } = window.location
   const callbackUrl = new URLSearchParams(search).get('callbackUrl')
 
   if (callbackUrl) {
@@ -12,6 +12,7 @@ function getCallbackUrl() {
       const target = new URL(callbackUrl, origin)
       if (
         target.origin === origin &&
+        target.protocol === protocol &&
         !target.username &&
         !target.password &&
         target.pathname.replace(/\/+$/, '') !== '/signin'
@@ -40,16 +41,31 @@ export default function SignInForm({ onSuccess }: { onSuccess?: () => void }) {
 
     try {
       const callbackUrl = onSuccess ? window.location.href : getCallbackUrl()
-      const result = await signIn('credentials', {
-        user_id: form.get('username'),
-        user_pw: form.get('password'),
-        redirect: false,
-        callbackUrl,
-      })
+      const csrfToken = await getCsrfToken()
+      if (!csrfToken) throw new Error('Login request could not be prepared')
 
-      if (!result?.ok || result.error) {
+      // Keep the editor mounted even if NextAuth fails before verifying credentials.
+      const response = await fetch('/api/auth/callback/credentials', {
+        method: 'POST',
+        redirect: 'error',
+        body: new URLSearchParams({
+          csrfToken,
+          user_id: String(form.get('username') ?? ''),
+          user_pw: String(form.get('password') ?? ''),
+          callbackUrl,
+          json: 'true',
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok || typeof result.url !== 'string') throw new Error('Login failed')
+
+      const destination = new URL(result.url, window.location.origin)
+      const returnedToAuth = destination.pathname.startsWith('/api/auth/') ||
+        destination.pathname === '/signin'
+
+      if (returnedToAuth) {
         setError(
-          result?.error === 'CredentialsSignin'
+          destination.searchParams.get('error') === 'CredentialsSignin'
             ? '아이디나 비밀번호를 확인해주세요.'
             : '로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
         )
