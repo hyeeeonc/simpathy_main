@@ -1,32 +1,30 @@
 import prisma from '@/libs/prisma'
 import { getServerSession } from 'next-auth'
+import { cache } from 'react'
+import type {} from 'react/canary'
 
-export default async function getCurrentUser() {
+// Share the lookup between server components in the same render.
+const getCurrentUser = cache(async () => {
   try {
     const session = await getServerSession()
-    // 유저 ID가 없으면 로그인 x
-    if (!session?.user?.email) {
-      return null
-    }
+    const userId = session?.user?.email
+    if (!userId) return null
 
-    // DB에서 해당 ID를 가진 유저 객체 추출
-    const user = await prisma.user.findUnique({
-      where: {
-        user_id: session.user.email,
+    // Read current account data so admin changes take effect immediately.
+    return await prisma.user.findUnique({
+      where: { user_id: userId },
+      select: {
+        user_id: true,
+        user_name: true,
+        user_phone: true,
+        user_parent_phone: true,
+        grade_id: true,
+        branch_id: true,
       },
     })
-
-    // 잘못된 유저 ID인 경우 로그인 x
-    if (!user) {
-      return null
-    } else {
-      const { user_pw, ...currentUser } = user
-      return currentUser
-    }
-
-    // 추출된 유저 객체 return
-  } catch (error) {
-    // 에러 발생 시 로그인 x
+  } catch {
     return null
   }
-}
+})
+
+export default getCurrentUser
