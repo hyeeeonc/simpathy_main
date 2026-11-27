@@ -1,7 +1,11 @@
 import prisma from '@/libs/prisma'
+import getCurrentUser from '@/services/getCurrentUser'
 
 export async function POST(request: Request) {
-  const { post_qnatype, post_qnatarget, user_id, post_title, post_contents } =
+  const currentUser = await getCurrentUser()
+  if (!currentUser) return new Response(null, { status: 401 })
+
+  const { post_qnatype, post_qnatarget, post_title, post_contents } =
     await request.json()
 
   const post = await prisma.qnapost.create({
@@ -9,7 +13,7 @@ export async function POST(request: Request) {
       post_qnatype,
       post_qnatarget,
       post_isAnswered: 0,
-      user_id,
+      user_id: currentUser.user_id,
       post_title,
       post_contents,
       post_upload_time: new Date(),
