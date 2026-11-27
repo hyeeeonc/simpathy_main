@@ -1,4 +1,5 @@
 import { formatSeoulDate } from '@/utils/date'
+import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardTable from '@/containers/board/BoardTable'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -41,29 +42,7 @@ const BoardPage = async (props: any) => {
     posts.unshift(...noticePosts)
   }
 
-  const postIds = posts.map(post => post.post_id)
-
-  const repliesCount = await prisma.reply.groupBy({
-    by: ['post_id'],
-    _count: {
-      post_id: true,
-    },
-    where: {
-      post_id: {
-        in: postIds,
-      },
-    },
-  })
-
-  const postsWithReplyCount = posts.map(post => {
-    const replyCount =
-      repliesCount.find(reply => reply.post_id === post.post_id)?._count
-        .post_id || 0
-    return {
-      ...post,
-      replyCount,
-    }
-  })
+  const postsWithReplyCount = await withReplyCounts(posts, 'general')
 
   const formattedPosts = postsWithReplyCount.map(post => ({
     ...post,

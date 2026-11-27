@@ -1,4 +1,5 @@
 import { formatSeoulDate } from '@/utils/date'
+import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getPageNumber } from '@/services/board/pageNumber'
 import prisma from '@/libs/prisma'
@@ -87,29 +88,7 @@ const BoardPage = async (props: any) => {
     },
   })
 
-  const postIds = posts.map(post => post.post_id)
-
-  const repliesCount = await prisma.qnareply.groupBy({
-    by: ['post_id'],
-    _count: {
-      post_id: true,
-    },
-    where: {
-      post_id: {
-        in: postIds,
-      },
-    },
-  })
-
-  const postsWithReplyCount = posts.map(post => {
-    const replyCount =
-      repliesCount.find(reply => reply.post_id === post.post_id)?._count
-        .post_id || 0
-    return {
-      ...post,
-      replyCount,
-    }
-  })
+  const postsWithReplyCount = await withReplyCounts(posts, 'qna')
 
   const totalPost = await prisma.qnapost.count({
     where: whereCondition,
