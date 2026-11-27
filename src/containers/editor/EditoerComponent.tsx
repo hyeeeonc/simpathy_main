@@ -366,6 +366,12 @@ const EditorComponent = ({
           return
         }
 
+        if (response.status === 403) {
+          alert('이 게시판에 글을 쓸 권한이 없습니다.')
+          setOffButton(false)
+          return
+        }
+
         if (response.ok) {
           const responseData = await response.json()
           const { post_id, board_id } = responseData // post_id 추출
@@ -408,6 +414,12 @@ const EditorComponent = ({
         })
 
         if (handleUnauthorized(response)) {
+          setOffButton(false)
+          return
+        }
+
+        if (response.status === 403) {
+          alert('이 게시판에 글을 쓸 권한이 없습니다.')
           setOffButton(false)
           return
         }
@@ -464,6 +476,12 @@ const EditorComponent = ({
         })
 
         if (handleUnauthorized(response)) {
+          setOffButton(false)
+          return
+        }
+
+        if (response.status === 403) {
+          alert('이 게시판에 글을 쓸 권한이 없습니다.')
           setOffButton(false)
           return
         }

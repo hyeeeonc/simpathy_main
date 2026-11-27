@@ -4,6 +4,7 @@ import getCurrentUser from '@/services/getCurrentUser'
 export async function POST(request: Request) {
   const currentUser = await getCurrentUser()
   if (!currentUser) return new Response(null, { status: 401 })
+  if (currentUser.grade_id !== 1) return new Response(null, { status: 403 })
 
   const { branch_id, post_title, post_contents } = await request.json()
 
