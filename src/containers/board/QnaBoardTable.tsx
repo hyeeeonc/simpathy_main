@@ -367,7 +367,7 @@ const QnaBoardTable = ({
                           }}
                           onMouseLeave={() => setTooltip(null)}
                           onClick={() => {
-                            window.location.href = `/board/qna/user/${post.original_user_id}`;
+                            window.location.href = `/board/qna/user/${encodeURIComponent(post.original_user_id)}`;
                           }}
                         >
                           {post?.user_id}
