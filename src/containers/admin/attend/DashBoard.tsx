@@ -125,10 +125,9 @@ const AttendDashboardTableContainer = styled.div`
   padding: 12px 0 12px 0;
 `
 
-function DashBoard() {
+function DashBoard({ branches }: { branches: Branch[] }) {
   const moment = require('moment')
   const [value, onChange] = useState<Value>(new Date())
-  const [branches, setBranches] = useState<Branch[]>([])
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const attendanceRequest = useRef<AbortController | null>(null)
@@ -178,13 +177,6 @@ function DashBoard() {
     absentStudent ||
     refundStudent ||
     specialNote
-
-  // 지점 리스트 불러오기
-  useEffect(() => {
-    fetch('/api/branch/getBranchAll')
-      .then(res => res.json())
-      .then(data => setBranches(data))
-  }, [])
 
   useEffect(() => () => attendanceRequest.current?.abort(), [])
 
