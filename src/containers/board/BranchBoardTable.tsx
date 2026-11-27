@@ -3,8 +3,9 @@
 import styled from 'styled-components'
 import Link from 'next/link'
 import { useMediaQuery } from 'react-responsive'
-import { Select, Option, Input } from '@material-tailwind/react'
-import { useEffect, useState } from 'react'
+import { Select, Option } from '@material-tailwind/react'
+import { useState } from 'react'
+import type { branch, branchpost } from '@prisma/client'
 
 const BoardTableContainer = styled.table`
   width: 100%;
@@ -130,20 +131,16 @@ const BranchBoardTable = ({
   branch_id,
   branches,
 }: {
-  posts: any[]
-  branch_id: number | undefined
-  branches: any[]
+  posts: (Pick<branchpost, 'post_id' | 'post_title' | 'branch_id'> & { formattedDate: string })[]
+  branch_id: number
+  branches: branch[]
 }) => {
-  const [showPosts, setShowPosts] = useState<any[]>(posts)
-
-  const handleBranchSearch = (e: any) => {
-    if (e === 1) {
-      setShowPosts(posts)
-    } else {
-      const filteredPosts = posts.filter(post => post.branch_id === e)
-      setShowPosts(filteredPosts)
-    }
-  }
+  const [selectedBranch, setSelectedBranch] = useState('1')
+  const showPosts =
+    selectedBranch === '1'
+      ? posts
+      : posts.filter(post => post.branch_id === Number(selectedBranch))
+  const branchNames = new Map(branches.map(branch => [branch.branch_id, branch.branch_name]))
 
   const isDesktop: boolean = useMediaQuery({
     query: '(min-width:768px)',
@@ -156,9 +153,9 @@ const BranchBoardTable = ({
     <>
       {branch_id === 1 && (
         <BoardSearchContainer>
-          <Select label="지점 선택" onChange={handleBranchSearch}>
+          <Select label="지점 선택" onChange={value => setSelectedBranch(value ?? '1')}>
             {branches.map(branch => (
-              <Option value={branch.branch_id}>{branch.branch_name}</Option>
+              <Option key={branch.branch_id} value={String(branch.branch_id)}>{branch.branch_name}</Option>
             ))}
           </Select>
         </BoardSearchContainer>
@@ -175,19 +172,11 @@ const BranchBoardTable = ({
               </tr>
             </BoardTableHeader>
             <tbody>
-              {showPosts.map((post: any, index: number) => {
-                // branch_id가 post_id와 같은 객체 찾기
-                const matchingBranch = branches.find(
-                  item => item.branch_id === post.branch_id,
-                )
-
-                // matchingBranch에서 branch_name 추출
-                const branchName = matchingBranch
-                  ? matchingBranch.branch_name
-                  : null
+              {showPosts.map(post => {
+                const branchName = branchNames.get(post.branch_id)
 
                 return (
-                  <tr key={index}>
+                  <tr key={post.post_id}>
                     <BoardTableCell>{post?.post_id}</BoardTableCell>
 
                     <BoardTableCellTitle>
@@ -208,19 +197,11 @@ const BranchBoardTable = ({
       )}
       {isMobile && (
         <BoardTableMobileContainer>
-          {showPosts.map((post: any, index: number) => {
-            // branch_id가 post_id와 같은 객체 찾기
-            const matchingBranch = branches.find(
-              item => item.branch_id === post.branch_id,
-            )
-
-            // matchingBranch에서 branch_name 추출
-            const branchName = matchingBranch
-              ? matchingBranch.branch_name
-              : null
+          {showPosts.map(post => {
+            const branchName = branchNames.get(post.branch_id)
             return (
-              <Link href={`/board/branch/${post?.post_id}`}>
-                <BoardTableMobileItemContainer key={index}>
+              <Link key={post.post_id} href={`/board/branch/${post.post_id}`}>
+                <BoardTableMobileItemContainer>
                   <BoardTableMobileItemTitle>
                     {post?.post_title}
                   </BoardTableMobileItemTitle>

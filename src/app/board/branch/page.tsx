@@ -1,78 +1,26 @@
 import { formatSeoulDate } from '@/utils/date'
-import BoardTable from '@/containers/board/BoardTable'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
-import BoardPagination from '@/containers/board/BoardPagination'
-import branchPagenation from '@/services/board/branchPagenation'
 import BranchBoardTable from '@/containers/board/BranchBoardTable'
-import BranchBoardSearch from '@/containers/board/BranchBoardSearch'
 
-const BoardPage = async (props: any) => {
+const BoardPage = async () => {
   const user = await getCurrentUser()
-  const branches = await prisma.branch.findMany()
+  if (!user) return <div>로그인이 필요합니다.</div>
 
-  if (!user) {
-    return <div>로그인이 필요합니다.</div>
-  }
-
-  const branch = await prisma.branch.findUnique({
-    where: { branch_id: user.branch_id },
-  })
-
-  const posts =
-    user?.branch_id === 1
-      ? await prisma.branchpost.findMany()
-      : await prisma.branchpost.findMany({
-          where: {
-            branch_id: user.branch_id,
-          },
-        })
-
-  // if (user?.grade_id === undefined || user?.grade_id >= 4) {
-  //   return (
-  //     <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-  //       접근 권한이 없습니다.
-  //     </div>
-  //   )
-  // }
-
-  // const pageSize = 15 // 한 페이지당 노출할 post 개수
-
-  // const pageHandler = () => {
-  //   const page = props.searchParams.page
-  //   if (!/^\d+$/.test(page) || page === undefined || page === null) return 1
-  //   else if (Number(page) < 1) return 1
-  //   else return Number(page)
-  // }
-
-  // const totalPost = await prisma.branchpost.count()
-
-  // const page = pageHandler()
-
-  // const searchText = props.searchParams.search
-  // const searchType = props.searchParams.searchType
-  // console.log(searchText, searchType)
-
-  // if (
-  //   (user?.grade_id === undefined || user?.grade_id >= 3) &&
-  //   (searchType != undefined || searchText != undefined)
-  // ) {
-  //   return (
-  //     <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-  //       접근 권한이 없습니다.
-  //     </div>
-  //   )
-  // }
-
-  // const posts = await branchPagenation(
-  //   user?.branch_id,
-  //   page,
-  //   pageSize,
-  //   searchText,
-  //   searchType,
-  // )
-
-  // const totalPage = Math.ceil(totalPost / pageSize)
+  const where = user.branch_id === 1 ? undefined : { branch_id: user.branch_id }
+  const [branches, posts] = await Promise.all([
+    prisma.branch.findMany({ where }),
+    prisma.branchpost.findMany({
+      where,
+      select: {
+        post_id: true,
+        post_title: true,
+        post_upload_time: true,
+        branch_id: true,
+      },
+    }),
+  ])
+  const branch = branches.find(item => item.branch_id === user.branch_id)
 
   const formattedPosts = posts.map(post => ({
     ...post,
@@ -92,13 +40,11 @@ const BoardPage = async (props: any) => {
         )}
         {posts.length !== 0 && (
           <>
-            {/* {user?.branch_id === 1 && <BranchBoardSearch branches={branches} />} */}
             <BranchBoardTable
               posts={formattedPosts}
-              branch_id={user?.branch_id}
+              branch_id={user.branch_id}
               branches={branches}
             />
-            {/* <BoardPagination board_id={0} page={page} totalPage={totalPage} /> */}
           </>
         )}
       </div>
