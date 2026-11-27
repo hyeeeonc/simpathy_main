@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Calendar from 'react-calendar'
 import 'react-calendar/dist/Calendar.css'
 import styled, { css } from 'styled-components'
@@ -130,6 +130,8 @@ function DashBoard() {
   const [value, onChange] = useState<Value>(new Date())
   const [branches, setBranches] = useState<Branch[]>([])
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const attendanceRequest = useRef<AbortController | null>(null)
   const [users, setUsers] = useState<User[]>([])
   const [attend, setAttend] = useState<Record<string, AttendStatus>>({})
   const [note, setNote] = useState<Record<string, string>>({})
@@ -169,6 +171,8 @@ function DashBoard() {
     Object.keys(note).length > 0 ||
     refund > 0 ||
     newcomer > 0 ||
+    reregister > 0 ||
+    branchMoveCount > 0 ||
     branchMove ||
     newStudent ||
     absentStudent ||
@@ -182,12 +186,12 @@ function DashBoard() {
       .then(data => setBranches(data))
   }, [])
 
-  // 날짜 변경 핸들러
-  const handleCalendarChange = (date: Value) => {
-    if (hasAnyInput) {
-      if (!window.confirm('모든 내용이 삭제됩니다. 계속하시겠습니까?')) return
-    }
-    onChange(date)
+  useEffect(() => () => attendanceRequest.current?.abort(), [])
+
+  const resetAttendance = () => {
+    attendanceRequest.current?.abort()
+    attendanceRequest.current = null
+    setIsLoading(false)
     setAttend({})
     setNote({})
     setBranchMove('')
@@ -199,98 +203,91 @@ function DashBoard() {
     setNewcomer(0)
     setReregister(0)
     setBranchMoveCount(0)
-    setSelectedBranch(null)
     setUsers([])
   }
 
-  // 지점 변경 핸들러
+  const confirmSelectionChange = () =>
+    !hasAnyInput || window.confirm('모든 내용이 삭제됩니다. 계속하시겠습니까?')
+
+  const handleCalendarChange = (date: Value) => {
+    if (!confirmSelectionChange()) return
+    resetAttendance()
+    onChange(date)
+    setSelectedBranch(null)
+  }
+
   const handleBranchChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    if (hasAnyInput) {
-      if (!window.confirm('모든 내용이 삭제됩니다. 계속하시겠습니까?')) return
-    }
+    if (!confirmSelectionChange()) return
+
     const branchId = Number(e.target.value)
-    setSelectedBranch(branchId)
-    
-    // 나머지 값 초기화
-    setAttend({})
-    setNote({})
-    setBranchMove('')
-    setNewStudent('')
-    setAbsentStudent('')
-    setRefundStudent('')
-    setSpecialNote('')
-    setRefund(0)
-    setNewcomer(0)
-    setReregister(0)
-    setBranchMoveCount(0)
-    setUsers([])
+    resetAttendance()
+    setSelectedBranch(branchId || null)
+    if (!branchId || !value) return
 
-    // 날짜와 지점이 모두 선택된 경우에만 데이터 불러오기
-    if (branchId && value) {
-      try {
-        const res = await fetch('/api/attend/getAttendByDate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            date: moment(value).format('YYYY-MM-DD'),
-            branch_id: branchId
-          })
+    const controller = new AbortController()
+    attendanceRequest.current = controller
+    setIsLoading(true)
+
+    try {
+      const res = await fetch('/api/attend/getAttendByDate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: moment(value).format('YYYY-MM-DD'),
+          branch_id: branchId,
+        }),
+        signal: controller.signal,
+      })
+
+      if (res.status === 404) {
+        const roster = await fetch('/api/user/getUserAll', {
+          cache: 'no-store',
+          signal: controller.signal,
         })
+        if (!roster.ok) throw new Error('학생 목록을 불러오는데 실패했습니다.')
 
-        const data = await res.json()
-        
-        if (res.ok && data.ok) {
-          // 1. users 설정
-          setUsers(data.data.users)
-          
-          // 2. attend 상태 설정
-          const attendMap: Record<string, AttendStatus> = {}
-          data.data.users.forEach((u: any) => {
-            attendMap[u.user_id] = u.status
-          })
-          setAttend(attendMap)
-          
-          // 3. note 설정
-          const noteMap: Record<string, string> = {}
-          data.data.users.forEach((u: any) => {
-            if (u.note) noteMap[u.user_id] = u.note
-          })
-          setNote(noteMap)
-          
-          // 4. summary 데이터 설정
-          if (data.data.summary) {
-            const s = data.data.summary
-            setRefund(s.refund || 0)
-            setNewcomer(s.newcomer || 0)
-            setReregister(s.reregister || 0)
-            setBranchMoveCount(s.branch_move || 0)
-            setBranchMove(s.branch_move_detail || '')
-            setNewStudent(s.newcomer_student || '')
-            setAbsentStudent(s.absent_student || '')
-            setRefundStudent(s.refund_student || '')
-            setSpecialNote(s.special_note || '')
-          }
-        } else {
-          // 데이터가 없는 경우 (404)면 현재 학생 목록을 불러온다
-          if (res.status === 404) {
-            fetch(`/api/user/getUserAll`)
-            .then(res => res.json())
-            .then(data => {
-              const filtered = data.filter(
-                (u: User) => u.branch_id === branchId && (u.grade_id === 3 || u.grade_id === 4)
-              )
-              setUsers(filtered)
-              const defaultAttend: Record<string, AttendStatus> = {}
-              filtered.forEach((u: User) => { defaultAttend[u.user_id] = 'O' })
-              setAttend(defaultAttend)
-            })
-          } else {
-            alert('데이터를 불러오는데 실패했습니다: ' + (data.error || '알 수 없는 오류'))
-          }
-        }
-      } catch (error) {
-        console.error('Error loading attend data:', error)
-        alert('데이터를 불러오는데 실패했습니다.')
+        const data: User[] = await roster.json()
+        if (controller.signal.aborted) return
+        const students = data.filter(
+          u => u.branch_id === branchId && (u.grade_id === 3 || u.grade_id === 4),
+        )
+        setUsers(students)
+        setAttend(Object.fromEntries(students.map(u => [u.user_id, 'O' as const])))
+        return
+      }
+
+      const data = await res.json()
+      if (controller.signal.aborted) return
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || '데이터를 불러오는데 실패했습니다.')
+      }
+
+      const students: (User & { status: AttendStatus; note?: string })[] =
+        data.data.users
+      setUsers(students)
+      setAttend(Object.fromEntries(students.map(u => [u.user_id, u.status])))
+      setNote(Object.fromEntries(students.map(u => [u.user_id, u.note ?? ''])))
+
+      const summary = data.data.summary
+      if (summary) {
+        setRefund(summary.refund ?? 0)
+        setNewcomer(summary.newcomer ?? 0)
+        setReregister(summary.reregister ?? 0)
+        setBranchMoveCount(summary.branch_move ?? 0)
+        setBranchMove(summary.branch_move_detail ?? '')
+        setNewStudent(summary.newcomer_student ?? '')
+        setAbsentStudent(summary.absent_student ?? '')
+        setRefundStudent(summary.refund_student ?? '')
+        setSpecialNote(summary.special_note ?? '')
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setSelectedBranch(null)
+      alert(error instanceof Error ? error.message : '데이터를 불러오는데 실패했습니다.')
+    } finally {
+      if (attendanceRequest.current === controller) {
+        attendanceRequest.current = null
+        setIsLoading(false)
       }
     }
   }
@@ -558,7 +555,8 @@ function DashBoard() {
         </div>
 
         {/* 날짜와 지점이 모두 선택된 경우에만 나머지 메뉴 표시 */}
-        {selectedBranch && value && (
+        {isLoading && <p role="status">출석 데이터를 불러오는 중입니다.</p>}
+        {selectedBranch && value && !isLoading && (
           <>
             {/* 환불/신규/재등록/지점이동 입력 */}
             <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
