@@ -44,7 +44,6 @@ const Editor = async (props: any) => {
     <div>
       <div className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</div>
       <EditorComponent
-        user_id={currentUser?.user_id}
         grade_id={currentUser?.grade_id}
         board_id={boardParamHandler()}
         boards={userBoards}

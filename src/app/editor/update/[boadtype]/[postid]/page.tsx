@@ -73,7 +73,6 @@ const PostUpdatePage = async (props: any) => {
     <div>
       <div className="w-full text-3xl font-bold mt-20 mb-[50px]">수정하기</div>
       <EditorComponent
-        user_id={currentUser?.user_id}
         grade_id={currentUser?.grade_id}
         board_id={boardId}
         boards={userBoards}
