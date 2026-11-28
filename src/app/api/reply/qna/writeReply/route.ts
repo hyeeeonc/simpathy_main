@@ -1,21 +1,5 @@
-import prisma from '@/libs/prisma'
-import getCurrentUser from '@/services/getCurrentUser'
+import { writeQnaReply } from '@/services/board/writeQnaReply'
 
 export async function POST(request: Request) {
-  const currentUser = await getCurrentUser()
-  if (!currentUser) return new Response(null, { status: 401 })
-
-  const { post_id, reply_content } = await request.json()
-
-  const reply = await prisma.qnareply.create({
-    data: {
-      user_id: currentUser.user_id,
-      post_id: post_id,
-      reply_content: reply_content,
-      reply_upload_time: new Date(),
-    },
-  })
-
-  if (!reply) return new Response(null, { status: 404 })
-  return new Response(null, { status: 200 })
+  return writeQnaReply(request)
 }

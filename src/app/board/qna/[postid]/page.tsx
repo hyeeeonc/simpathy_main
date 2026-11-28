@@ -283,10 +283,7 @@ const PostPage = async (props: any) => {
         {currentUser.grade_id <= 2 && <QnaAnsweredButton post_id={post_id} />}
         {currentUser.user_id === currentPost.user_id &&
           currentPost.post_isAnswered === 1 && (
-            <QnaReansweredButton
-              post_id={post_id}
-              user_id={currentPost.user_id}
-            />
+            <QnaReansweredButton post_id={post_id} />
           )}
         {currentPost.user_id === currentUser?.user_id && (
           <>
