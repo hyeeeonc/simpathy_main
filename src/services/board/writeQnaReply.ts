@@ -7,7 +7,8 @@ export async function writeQnaReply(request: Request, requireOrigin = false) {
   if (!user) return new Response(null, { status: 401 })
   if (user.grade_id >= 6) return new Response(null, { status: 403 })
 
-  const { post_id, reply_content, origin_id } = await request.json().catch(() => ({}))
+  const body = await request.json().catch(() => null)
+  const { post_id, reply_content, origin_id } = body ?? {}
   if (
     !Number.isInteger(post_id) || post_id < 1 ||
     typeof reply_content !== 'string' || !reply_content.trim() ||
