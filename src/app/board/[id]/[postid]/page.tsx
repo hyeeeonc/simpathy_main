@@ -9,6 +9,7 @@ import { PostDeleteButton, PostNoticeButton } from '@/containers/post/PostUtil'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import PostUserName from '@/containers/post/PostUserName'
+import PostNotificationButton from '@/containers/post/PostNotificationButton'
 import ReplyList from '@/containers/post/ReplyList'
 import FileList from '@/containers/post/FileList'
 import { AbsenceMakeupClassNotice, AbsenceReviewVideoNotice } from '@/containers/post/AbsenceNotice'
@@ -92,13 +93,16 @@ const PostPage = async (props: any) => {
           </>
         )}
       </div>
-      <div className="flex justify-end items-center w-full my-[20px]">
+      <div className="flex flex-wrap justify-end items-center gap-y-2 w-full my-[20px]">
         {currentUser.grade_id === 1 && (
           <PostNoticeButton
             post_id={post_id}
             board_id={board_id}
             isNotice={currentPost.isNotice}
           />
+        )}
+        {currentUser.grade_id === 1 && currentPost.user_id === currentUser.user_id && (
+          <PostNotificationButton postId={post_id} />
         )}
         {(currentPost.user_id === currentUser?.user_id ||
           currentUser.grade_id === 1) && (

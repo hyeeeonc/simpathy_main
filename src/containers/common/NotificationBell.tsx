@@ -1,0 +1,171 @@
+'use client'
+
+import { BellIcon } from '@heroicons/react/24/outline'
+import Link from 'next/link'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { NotificationFeed, NotificationItem } from '@/types/notification'
+import { formatSeoulDate } from '@/utils/date'
+
+const messages: Record<NotificationItem['kind'], string> = {
+  POST: '게시판 알림',
+  QNA_REPLY: '질문에 답변이 등록되었습니다',
+  QNA_ANSWERED: '질문이 답변 완료 처리되었습니다',
+  QNA_REOPENED: '댓글을 단 질문에 재질문이 등록되었습니다',
+}
+
+const emptyFeed: NotificationFeed = { notifications: [], unreadCount: 0 }
+
+export default function NotificationBell() {
+  const [open, setOpen] = useState(false)
+  const [feed, setFeed] = useState<NotificationFeed>(emptyFeed)
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  const panelId = useId()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const request = useRef<AbortController | null>(null)
+
+  const load = useCallback(async () => {
+    if (document.visibilityState === 'hidden') return
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
+
+    try {
+      const response = await fetch('/api/notifications', {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+      if (response.status === 401) {
+        if (!controller.signal.aborted) {
+          setFeed(emptyFeed)
+          setError('다시 로그인해 주세요.')
+        }
+        return
+      }
+      if (!response.ok) throw new Error('Notification feed unavailable')
+
+      const data: NotificationFeed = await response.json()
+      if (!controller.signal.aborted) {
+        setFeed(data)
+        setError('')
+        setLoaded(true)
+      }
+    } catch {
+      if (!controller.signal.aborted) setError('알림을 불러오지 못했습니다.')
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+    const interval = window.setInterval(load, 30_000)
+    window.addEventListener('focus', load)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', load)
+      document.removeEventListener('visibilitychange', load)
+      request.current?.abort()
+    }
+  }, [load])
+
+  useEffect(() => {
+    if (!open) return
+    const dismiss = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [open])
+
+  const markRead = async (id?: number) => {
+    try {
+      const response = await fetch('/api/notifications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(id === undefined ? { all: true } : { id }),
+        keepalive: true,
+      })
+      if (!response.ok) throw new Error('Could not update notification')
+      await load()
+    } catch {
+      setError('읽음 상태를 저장하지 못했습니다.')
+    }
+  }
+
+  return (
+    <div
+      ref={wrapperRef}
+      onKeyDown={event => {
+        if (open && event.key === 'Escape') {
+          setOpen(false)
+          buttonRef.current?.focus()
+        }
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={feed.unreadCount ? `알림, 읽지 않은 알림 ${feed.unreadCount}개` : '알림'}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700"
+        onClick={() => {
+          if (!open) void load()
+          setOpen(!open)
+        }}
+      >
+        <BellIcon className="h-5 w-5" aria-hidden="true" />
+        {feed.unreadCount > 0 && (
+          <span aria-hidden="true" className="absolute right-0 top-0 min-w-[16px] rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold text-white">
+            {feed.unreadCount > 99 ? '99+' : feed.unreadCount}
+          </span>
+        )}
+      </button>
+      {open && (
+        <section
+          id={panelId}
+          aria-label="알림 목록"
+          className="absolute right-0 top-[calc(50%+1.5rem)] z-[1000] w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gray-200 bg-white text-sm shadow-lg"
+        >
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+            <h2 className="font-semibold text-gray-900">알림</h2>
+            {feed.unreadCount > 0 && (
+              <button type="button" className="text-sky-800 underline" onClick={() => void markRead()}>
+                모두 읽음
+              </button>
+            )}
+          </div>
+          {error && <p role="status" className="px-4 py-3 text-red-700">{error}</p>}
+          {!error && !loaded && <p role="status" className="px-4 py-4 text-gray-600">알림을 불러오는 중입니다.</p>}
+          {!error && loaded && feed.notifications.length === 0 && (
+            <p className="px-4 py-4 text-gray-600">받은 알림이 없습니다.</p>
+          )}
+          <ul className="max-h-[min(24rem,60vh)] divide-y divide-gray-100 overflow-y-auto">
+            {feed.notifications.map(item => (
+              <li key={item.id} className={item.read ? undefined : 'bg-sky-50'}>
+                <Link
+                  href={item.href}
+                  className="block px-4 py-3 hover:bg-sky-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700"
+                  onClick={() => {
+                    if (!item.read) void markRead(item.id)
+                    setOpen(false)
+                  }}
+                >
+                  <span className="block text-xs font-medium text-sky-800">
+                    {!item.read && <span className="sr-only">읽지 않음. </span>}
+                    {messages[item.kind]}
+                  </span>
+                  <span className="mt-1 block break-words text-gray-900">{item.title}</span>
+                  <time className="mt-1 block text-xs text-gray-600" dateTime={item.createdAt}>
+                    {formatSeoulDate(item.createdAt, true)}
+                  </time>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}

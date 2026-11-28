@@ -2,21 +2,21 @@ import Link from 'next/link'
 import { HeaderButtons } from '@/components/Buttons'
 import { SignInButton, SignOutButton } from '../auth/SignButtons'
 import getCurrentUser from '@/services/getCurrentUser'
-import NavBarProvider from './NavBar/NavBarProvider'
+import NotificationBell from './NotificationBell'
 
 const Header = async () => {
   const currentUser = await getCurrentUser()
   return (
     <header className="w-full h-24 relative">
       <div className="flex h-full items-center justify-between">
-        <Link href={'/'}>
+        <Link href={'/'} className="min-w-0 flex-1">
           {/* <img
             className="w-32 md:w-40 cursor-pointer transition-all duration-300 ease-out hover:opacity-70"
             src="/images/common/logo_ch.png"
             alt="logo"
           /> */}
           <svg
-            className="w-32 md:w-40 cursor-pointer transition-all duration-300 ease-out hover:opacity-70"
+            className="w-full max-w-[128px] md:max-w-[160px] cursor-pointer transition-all duration-300 ease-out hover:opacity-70"
             xmlns="http://www.w3.org/2000/svg"
             version="1.1"
             viewBox="0 0 770.14 85.34"
@@ -67,13 +67,14 @@ const Header = async () => {
             />
           </svg>
         </Link>
-        <div className="flex">
-          <Link className="mx-2" href={'/mypage'}>
+        <div className="flex shrink-0 items-center">
+          {currentUser && <NotificationBell key={currentUser.user_id} />}
+          <Link className="mx-1 md:mx-2" href={'/mypage'}>
             <HeaderButtons>마이페이지</HeaderButtons>
           </Link>
           {currentUser ? <SignOutButton /> : <SignInButton />}
 
-          <div className="w-[40px] mob:w-[50px]"></div>
+          <div className="w-[34px] mob:w-[50px]"></div>
         </div>
       </div>
       {/* <div className="absolute flex inset-x-0 bottom-0 h-2 bg-black">
