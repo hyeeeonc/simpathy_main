@@ -1,3 +1,4 @@
+import { getMembershipLevel } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { formatSeoulDate } from '@/utils/date'
 import prisma from '@/libs/prisma'
@@ -16,7 +17,7 @@ const BoardPage = async (props: any) => {
 
   // const posts = await prisma.qnapost.findMany()
 
-  if (user?.grade_id === undefined || user?.grade_id >= 6) {
+  if ((await getMembershipLevel(user.grade_id)) >= 6) {
     return (
       <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
         접근 권한이 없습니다.

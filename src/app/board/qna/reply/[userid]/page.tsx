@@ -1,3 +1,4 @@
+import { getMembershipLevel } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import BoardPagination from '@/containers/board/BoardPagination'
@@ -14,7 +15,7 @@ const QnaReplyPage = async (props: any) => {
 
   if (
     !user ||
-    user.grade_id >= 6 ||
+    (await getMembershipLevel(user.grade_id)) >= 6 ||
     (user.grade_id >= 3 && user.user_id !== user_id)
   ) {
     return (

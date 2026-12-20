@@ -1,3 +1,4 @@
+import { getBoardPermissions } from '@/services/grades'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 
@@ -17,14 +18,15 @@ export async function POST(request: Request) {
     select: { user_id: true, board: { select: { board_read_auth: true } } },
   })
   if (!post) return new Response(null, { status: 404 })
-  if (post.user_id !== user.user_id || post.board.board_read_auth < user.grade_id) {
+  const permissions = await getBoardPermissions(user.grade_id)
+  if (post.user_id !== user.user_id || !permissions.allows(post.board.board_read_auth)) {
     return new Response(null, { status: 403 })
   }
 
   // A post sends at most one notification to each eligible member.
   const recipients = await prisma.user.findMany({
     where: {
-      grade_id: { gt: 0, lte: post.board.board_read_auth },
+      grade_id: { in: permissions.eligibleGradeIds(post.board.board_read_auth) },
       user_id: { notIn: [user.user_id, '(알 수 없음)'] },
     },
     select: { user_id: true },

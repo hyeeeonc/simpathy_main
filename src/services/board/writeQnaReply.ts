@@ -1,3 +1,4 @@
+import { getMembershipLevel } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { Prisma } from '@prisma/client'
 import prisma from '@/libs/prisma'
@@ -7,7 +8,7 @@ import { notifyQuestionAuthor } from '@/services/notifications/qna'
 export async function writeQnaReply(request: Request, requireOrigin = false) {
   const user = await getCurrentUser()
   if (!user) return new Response(null, { status: 401 })
-  if (user.grade_id >= 6) return new Response(null, { status: 403 })
+  if ((await getMembershipLevel(user.grade_id)) >= 6) return new Response(null, { status: 403 })
 
   const body = await request.json().catch(() => null)
   const { post_id, reply_content, origin_id } = body ?? {}
@@ -22,7 +23,7 @@ export async function writeQnaReply(request: Request, requireOrigin = false) {
   const status = await prisma.$transaction(async tx => {
     const question = await tx.qnapost.findUnique({
       where: { post_id, ...activeQuestionWhere },
-      select: { post_id: true, user_id: true, user: { select: { grade_id: true } } },
+      select: { post_id: true, user_id: true, user: { select: { grade: { select: { grade_level: true } } } } },
     })
     if (!question) return 404
 

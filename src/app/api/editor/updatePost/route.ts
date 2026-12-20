@@ -1,3 +1,4 @@
+import { getBoardPermissions, getMembershipLevel } from '@/services/grades'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import { Prisma } from '@prisma/client'
@@ -6,11 +7,26 @@ export async function PUT(request: Request) {
   const currentUser = await getCurrentUser()
   if (!currentUser) return new Response(null, { status: 401 })
 
+  if ((await getMembershipLevel(currentUser.grade_id)) >= 6) return new Response(null, { status: 403 })
+
   const { board_id, post_id, post_title, post_contents } = await request.json()
+  const currentPost = await prisma.post.findUnique({
+    where: { post_id, user_id: currentUser.user_id },
+    select: { board_id: true, board: { select: { board_write_auth: true } } },
+  })
+  if (!currentPost) return new Response(null, { status: 404 })
+
+  const permissions = await getBoardPermissions(currentUser.grade_id)
+  if (!permissions.allows(currentPost.board.board_write_auth)) return new Response(null, { status: 403 })
+  if (currentPost.board_id !== board_id) {
+    const target = await prisma.board.findUnique({ where: { board_id }, select: { board_write_auth: true } })
+    if (!target) return new Response(null, { status: 404 })
+    if (!permissions.allows(target.board_write_auth)) return new Response(null, { status: 403 })
+  }
 
   try {
     const post = await prisma.post.update({
-      where: { post_id, user_id: currentUser.user_id },
+      where: { post_id, user_id: currentUser.user_id, board_id: currentPost.board_id },
       data: {
         board_id,
         post_title,

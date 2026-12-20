@@ -16,7 +16,7 @@ export async function PUT(request: Request) {
   const status = await prisma.$transaction(async tx => {
     const question = await tx.qnapost.findUnique({
       where: { post_id, ...activeQuestionWhere },
-      select: { post_id: true, user_id: true, user: { select: { grade_id: true } } },
+      select: { post_id: true, user_id: true, user: { select: { grade: { select: { grade_level: true } } } } },
     })
     if (!question) return 404
 

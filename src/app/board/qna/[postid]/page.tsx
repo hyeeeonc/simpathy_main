@@ -1,3 +1,4 @@
+import { getMembershipLevel } from '@/services/grades'
 import { redirect } from 'next/navigation'
 import { isArchivedQuestion } from '@/services/board/qnaArchive'
 import { getSiteContent } from '@/services/siteSettings'
@@ -180,7 +181,7 @@ const PostPage = async (props: any) => {
   if (
     !currentUser ||
     currentUser.grade_id === undefined ||
-    currentUser.grade_id >= 6
+    (await getMembershipLevel(currentUser.grade_id)) >= 6
   ) {
     return <div>권한이 없습니다.</div>
   }

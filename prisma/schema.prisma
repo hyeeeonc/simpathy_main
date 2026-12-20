@@ -86,9 +86,11 @@ model file {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model grade {
-  grade_id   Int    @id
-  grade_name String @db.VarChar(50)
-  user       user[]
+  grade_id    Int    @id
+  grade_name  String @db.VarChar(50)
+  grade_order Int    @default(0)
+  grade_level Int    @default(6)
+  user        user[]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -265,6 +267,7 @@ model attend_snapshot {
 
   @@unique([attend_date, branch_id, user_id], map: "unique_attend")
   @@index([branch_id])
+  @@index([grade_id])
 }
 
 model attend_summary {

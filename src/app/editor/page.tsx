@@ -1,6 +1,6 @@
+import { getBoardPermissions, getMembershipLevel } from '@/services/grades'
 import { getQnaTypes } from '@/services/board/qnaTypes'
 import { getSiteContent } from '@/services/siteSettings'
-// import EditorComponent from '@/containers/editor/EditoerComponent'
 import getCurrentUser from '@/services/getCurrentUser'
 import prisma from '@/libs/prisma'
 import dynamic from 'next/dynamic'
@@ -12,15 +12,21 @@ const EditorComponent = dynamic(
 
 const Editor = async (props: any) => {
   const currentUser = await getCurrentUser()
-  const userBoards = await prisma.board.findMany({
-    where: {
-      board_write_auth: {
-        gte: currentUser?.grade_id,
-      },
-    },
-  })
+  if (!currentUser || (await getMembershipLevel(currentUser.grade_id)) >= 6) {
+    return (
+      <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
+        접근 권한이 없습니다.
+      </div>
+    )
+  }
 
-  const branches = await prisma.branch.findMany()
+  const permissions = await getBoardPermissions(currentUser.grade_id)
+  const [userBoards, branches, content, qnaTypes] = await Promise.all([
+    prisma.board.findMany({ where: permissions.where('board_write_auth') }),
+    prisma.branch.findMany(),
+    getSiteContent(),
+    getQnaTypes(),
+  ])
 
   const boardParamHandler = () => {
     const board = props.searchParams.board_id
@@ -34,20 +40,13 @@ const Editor = async (props: any) => {
     return Number(board)
   }
 
-  if (currentUser?.grade_id === undefined || currentUser?.grade_id === 6) {
-    return (
-      <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-        접근 권한이 없습니다.
-      </div>
-    )
-  }
 
   return (
     <div>
       <div className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</div>
       <EditorComponent
-        qnaTypes={await getQnaTypes()}
-        notices={(await getSiteContent()).notices}
+        qnaTypes={qnaTypes}
+        notices={content.notices}
         grade_id={currentUser?.grade_id}
         board_id={boardParamHandler()}
         boards={userBoards}

@@ -1,3 +1,4 @@
+import { getBoardPermissions } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import type { Prisma } from '@prisma/client'
 import prisma from '@/libs/prisma'
@@ -8,11 +9,12 @@ export async function GET() {
   const user = await getCurrentUser()
   if (!user) return new Response(null, { status: 401 })
 
+  const permissions = await getBoardPermissions(user.grade_id)
   const where: Prisma.notificationWhereInput = {
     recipient_id: user.user_id,
     OR: [
-      { post: { board: { board_read_auth: { gte: user.grade_id } } } },
-      ...(user.grade_id < 6 ? [{ qnapost: activeQuestionWhere }] : []),
+      { post: { board: permissions.where('board_read_auth') } },
+      ...(permissions.membershipLevel < 6 ? [{ qnapost: activeQuestionWhere }] : []),
     ],
   }
   const [rows, unreadCount] = await prisma.$transaction([

@@ -1,3 +1,4 @@
+import { getMembershipLevel } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import { formatSeoulDate } from '@/utils/date'
@@ -21,7 +22,7 @@ const BoardPage = async (props: any) => {
     return <div>로그인이 필요합니다.</div>
   }
 
-  if (user?.grade_id === undefined || user?.grade_id >= 6) {
+  if ((await getMembershipLevel(user.grade_id)) >= 6) {
     return (
       <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
         접근 권한이 없습니다.

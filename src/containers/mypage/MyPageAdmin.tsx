@@ -17,11 +17,18 @@ const MyPageAdmin = ({ isOperator }: { isOperator: boolean }) => {
       <ContentBoxCellTitle>관리자 페이지</ContentBoxCellTitle>
       <ContentBoxCellContentContainer>
         {isOperator && (
-          <Link href="/admin/site-settings">
-            <ContentBoxClickableContentWrapper>
-              <ContentBoxCellContentTitle>사이트 설정</ContentBoxCellContentTitle>
-            </ContentBoxClickableContentWrapper>
-          </Link>
+          <>
+            <Link href="/admin/site-settings">
+              <ContentBoxClickableContentWrapper>
+                <ContentBoxCellContentTitle>사이트 설정</ContentBoxCellContentTitle>
+              </ContentBoxClickableContentWrapper>
+            </Link>
+            <Link href="/admin/grade">
+              <ContentBoxClickableContentWrapper>
+                <ContentBoxCellContentTitle>회원 등급 관리</ContentBoxCellContentTitle>
+              </ContentBoxClickableContentWrapper>
+            </Link>
+          </>
         )}
         <Link href="/admin/manage">
           <ContentBoxClickableContentWrapper>

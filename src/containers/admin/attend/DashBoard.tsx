@@ -125,7 +125,10 @@ const AttendDashboardTableContainer = styled.div`
   padding: 12px 0 12px 0;
 `
 
-function DashBoard({ branches }: { branches: Branch[] }) {
+function DashBoard({ branches, grades }: {
+  branches: Branch[]
+  grades: { grade_id: number; grade_name: string }[]
+}) {
   const moment = require('moment')
   const [value, onChange] = useState<Value>(new Date())
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null)
@@ -152,7 +155,7 @@ function DashBoard({ branches }: { branches: Branch[] }) {
   const [newStudentName, setNewStudentName] = useState('')
   const [newStudentPhone, setNewStudentPhone] = useState('')
   const [newStudentParentPhone, setNewStudentParentPhone] = useState('')
-  const [newStudentGrade, setNewStudentGrade] = useState<number>(3)
+  const [newStudentGrade, setNewStudentGrade] = useState<number>(grades[0]?.grade_id ?? 0)
 
   // 요약 계산
   const presentCount = Object.values(attend).filter(v => v === 'O').length
@@ -241,7 +244,7 @@ function DashBoard({ branches }: { branches: Branch[] }) {
         const data: User[] = await roster.json()
         if (controller.signal.aborted) return
         const students = data.filter(
-          u => u.branch_id === branchId && (u.grade_id === 3 || u.grade_id === 4),
+          u => u.branch_id === branchId && grades.some(grade => grade.grade_id === u.grade_id),
         )
         setUsers(students)
         setAttend(Object.fromEntries(students.map(u => [u.user_id, 'O' as const])))
@@ -410,6 +413,11 @@ function DashBoard({ branches }: { branches: Branch[] }) {
       return
     }
 
+    if (!newStudentGrade) {
+      alert('출석에 사용할 등급을 먼저 추가해 주세요.')
+      return
+    }
+
     const newUser: User = {
       user_id: `temp_${Date.now()}`,
       user_name: newStudentName,
@@ -429,7 +437,7 @@ function DashBoard({ branches }: { branches: Branch[] }) {
     setNewStudentName('')
     setNewStudentPhone('')
     setNewStudentParentPhone('')
-    setNewStudentGrade(3)
+    setNewStudentGrade(grades[0]?.grade_id ?? 0)
     setIsAddModalOpen(false)
   }
 
@@ -827,8 +835,9 @@ function DashBoard({ branches }: { branches: Branch[] }) {
                         border: '1px solid #e5e7eb'
                       }}
                     >
-                      <option value={3}>현장 수강생</option>
-                      <option value={4}>현장 수강생(영상 미시청)</option>
+                      {grades.map(grade => (
+                        <option key={grade.grade_id} value={grade.grade_id}>{grade.grade_name}</option>
+                      ))}
                     </select>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
