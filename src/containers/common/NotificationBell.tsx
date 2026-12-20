@@ -2,7 +2,8 @@
 
 import { BellIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { NotificationFeed, NotificationItem } from '@/types/notification'
 import { formatSeoulDate } from '@/utils/date'
 
@@ -16,6 +17,8 @@ const messages: Record<NotificationItem['kind'], string> = {
 const emptyFeed: NotificationFeed = { notifications: [], unreadCount: 0 }
 
 export default function NotificationBell() {
+  const pathname = usePathname()
+  const query = useSearchParams()?.toString()
   const [open, setOpen] = useState(false)
   const [feed, setFeed] = useState<NotificationFeed>(emptyFeed)
   const [loaded, setLoaded] = useState(false)
@@ -24,50 +27,47 @@ export default function NotificationBell() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const request = useRef<AbortController | null>(null)
-
-  const load = useCallback(async () => {
-    if (document.visibilityState === 'hidden') return
-    request.current?.abort()
-    const controller = new AbortController()
-    request.current = controller
-
-    try {
-      const response = await fetch('/api/notifications', {
-        cache: 'no-store',
-        signal: controller.signal,
-      })
-      if (response.status === 401) {
-        if (!controller.signal.aborted) {
-          setFeed(emptyFeed)
-          setError('다시 로그인해 주세요.')
-        }
-        return
-      }
-      if (!response.ok) throw new Error('Notification feed unavailable')
-
-      const data: NotificationFeed = await response.json()
-      if (!controller.signal.aborted) {
-        setFeed(data)
-        setError('')
-        setLoaded(true)
-      }
-    } catch {
-      if (!controller.signal.aborted) setError('알림을 불러오지 못했습니다.')
-    }
-  }, [])
+  const readQueue = useRef(Promise.resolve())
 
   useEffect(() => {
-    void load()
-    const interval = window.setInterval(load, 30_000)
-    window.addEventListener('focus', load)
-    document.addEventListener('visibilitychange', load)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', load)
-      document.removeEventListener('visibilitychange', load)
-      request.current?.abort()
+    const controller = new AbortController()
+
+    const load = async () => {
+      // A notification link starts its read update before navigating.
+      await readQueue.current
+      if (controller.signal.aborted) return
+      request.current = controller
+
+      try {
+        const response = await fetch('/api/notifications', {
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        if (response.status === 401) {
+          if (!controller.signal.aborted) {
+            setFeed(emptyFeed)
+            setError('다시 로그인해 주세요.')
+          }
+          return
+        }
+        if (!response.ok) throw new Error('Notification feed unavailable')
+
+        const data: NotificationFeed = await response.json()
+        if (!controller.signal.aborted) {
+          setFeed(data)
+          setError('')
+          setLoaded(true)
+        }
+      } catch {
+        if (!controller.signal.aborted) setError('알림을 불러오지 못했습니다.')
+      } finally {
+        if (request.current === controller) request.current = null
+      }
     }
-  }, [load])
+
+    void load()
+    return () => controller.abort()
+  }, [pathname, query])
 
   useEffect(() => {
     if (!open) return
@@ -78,19 +78,32 @@ export default function NotificationBell() {
     return () => document.removeEventListener('pointerdown', dismiss)
   }, [open])
 
-  const markRead = async (id?: number) => {
-    try {
-      const response = await fetch('/api/notifications', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(id === undefined ? { all: true } : { id }),
-        keepalive: true,
-      })
-      if (!response.ok) throw new Error('Could not update notification')
-      await load()
-    } catch {
-      setError('읽음 상태를 저장하지 못했습니다.')
-    }
+  const markRead = (id?: number) => {
+    readQueue.current = readQueue.current.then(async () => {
+      try {
+        const response = await fetch('/api/notifications', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(id === undefined ? { all: true } : { id }),
+          keepalive: true,
+        })
+        if (!response.ok) throw new Error('Could not update notification')
+
+        request.current?.abort()
+        setFeed(current => {
+          const markedOne = current.notifications.some(item => item.id === id && !item.read)
+          return {
+            notifications: current.notifications.map(item =>
+              id === undefined || item.id === id ? { ...item, read: true } : item,
+            ),
+            unreadCount: id === undefined ? 0 : Math.max(0, current.unreadCount - Number(markedOne)),
+          }
+        })
+        setError('')
+      } catch {
+        setError('읽음 상태를 저장하지 못했습니다.')
+      }
+    })
   }
 
   return (
@@ -110,10 +123,7 @@ export default function NotificationBell() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700"
-        onClick={() => {
-          if (!open) void load()
-          setOpen(!open)
-        }}
+        onClick={() => setOpen(!open)}
       >
         <BellIcon className="h-5 w-5" aria-hidden="true" />
         {feed.unreadCount > 0 && (
@@ -131,7 +141,7 @@ export default function NotificationBell() {
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <h2 className="font-semibold text-gray-900">알림</h2>
             {feed.unreadCount > 0 && (
-              <button type="button" className="text-sky-800 underline" onClick={() => void markRead()}>
+              <button type="button" className="text-sky-800 underline" onClick={() => markRead()}>
                 모두 읽음
               </button>
             )}
@@ -148,7 +158,7 @@ export default function NotificationBell() {
                   href={item.href}
                   className="block px-4 py-3 hover:bg-sky-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700"
                   onClick={() => {
-                    if (!item.read) void markRead(item.id)
+                    if (!item.read) markRead(item.id)
                     setOpen(false)
                   }}
                 >

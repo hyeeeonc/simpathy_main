@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { HeaderButtons } from '@/components/Buttons'
 import { SignInButton, SignOutButton } from '../auth/SignButtons'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -68,7 +69,11 @@ const Header = async () => {
           </svg>
         </Link>
         <div className="flex shrink-0 items-center">
-          {currentUser && <NotificationBell key={currentUser.user_id} />}
+          {currentUser && (
+            <Suspense fallback={null}>
+              <NotificationBell key={currentUser.user_id} />
+            </Suspense>
+          )}
           <Link className="mx-1 md:mx-2" href={'/mypage'}>
             <HeaderButtons>마이페이지</HeaderButtons>
           </Link>
