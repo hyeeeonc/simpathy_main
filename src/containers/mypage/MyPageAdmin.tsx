@@ -1,6 +1,5 @@
 'use client'
 
-import styled from 'styled-components'
 import Link from 'next/link'
 import {
   ContentBoxCellContainer,
@@ -51,14 +50,6 @@ const MyPageAdmin = ({ isOperator }: { isOperator: boolean }) => {
         <Link href="/admin/branch">
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>지점 관리</ContentBoxCellContentTitle>
-          </ContentBoxClickableContentWrapper>
-        </Link>
-
-        <Link href="/admin/modal">
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              팝업 공지 관리
-            </ContentBoxCellContentTitle>
           </ContentBoxClickableContentWrapper>
         </Link>
 

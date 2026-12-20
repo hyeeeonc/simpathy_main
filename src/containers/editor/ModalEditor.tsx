@@ -2,71 +2,70 @@
 
 import QuillNoSSRWrapper from './WysiwygEditor'
 import ReactQuill, { Quill } from 'react-quill'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
 import styled from 'styled-components'
 import { ImageResize } from 'quill-image-resize-module-ts'
 import AWS from 'aws-sdk'
 import { formatSeoulDate } from '@/utils/date'
-import type { modal } from '@prisma/client'
-import {
-  Input,
-  Select,
-  Option,
-  Button,
-  ButtonGroup,
-} from '@material-tailwind/react'
+import { ClockIcon } from '@heroicons/react/24/outline'
+import { formField, SaveFooter, type SaveFeedback } from '@/containers/admin/site-settings/SettingsControls'
+
+export type PopupNotice = {
+  modal_contents: string
+  modal_endtime: string
+}
 
 Quill.register('modules/ImageResize', ImageResize)
 
-const StyledVideo = styled.div`
-  margin-bottom: 60px;
+const StyledEditor = styled.div`
+  min-width: 0;
 
-  .quill {
-    box-sizing: border-box;
-    .ql-toolbar {
-      border: 1px solid rgb(176 190 197);
-      border-radius: 8px;
-    }
-    .ql-container {
-      padding: 10px;
-      border: 1px solid rgb(176 190 197);
-      border-radius: 8px;
-    }
+  .ql-toolbar.ql-snow {
+    border: 0;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 12px;
+    background: #f8fafc;
   }
 
-  iframe {
+  .ql-container.ql-snow {
+    border: 0;
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  .ql-editor {
+    min-height: 240px;
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .ql-editor.ql-blank::before {
+    left: 16px;
+    right: 16px;
+    font-style: normal;
+    color: #64748b;
+  }
+
+  .ql-editor iframe {
     width: 100%;
-    height: calc(1068px / 16 * 9);
-  }
-
-  @media (max-width: 1159px) {
-    iframe {
-      height: calc((100vw - 93px) * 9 / 16);
-    }
-  }
-
-  @media (max-width: 767px) {
-    margin-bottom: 80px;
-    iframe {
-      height: calc((100vw - 73px) * 9 / 16);
-    }
+    aspect-ratio: 16 / 9;
   }
 `
 
-interface ModalEditorProps {
-  modal: modal
+function toSeoulInput(value: string) {
+  return formatSeoulDate(value, true).replaceAll('.', '-').replace(' ', 'T')
 }
 
-const ModalEditor = ({ modal }: ModalEditorProps) => {
+const ModalEditor = ({ modal }: { modal: PopupNotice | null }) => {
+  const router = useRouter()
   const quillInstance = useRef<ReactQuill>(null)
-  const [contents, setContents] = useState(modal.modal_contents)
-  const [modalEndTime, setModalEndTime] = useState('')
-
-  useEffect(() => {
-    setModalEndTime(
-      formatSeoulDate(modal.modal_endtime, true).replaceAll('.', '-').replace(' ', 'T'),
-    )
-  }, [modal.modal_endtime])
+  const [contents, setContents] = useState(modal?.modal_contents ?? '')
+  const [modalEndTime, setModalEndTime] = useState(modal ? toSeoulInput(modal.modal_endtime) : '')
+  const [published, setPublished] = useState(modal)
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState<SaveFeedback>(null)
+  const isLive = published !== null && new Date(published.modal_endtime).getTime() >= Date.now()
 
   const imageHandler = async () => {
     const input = document.createElement('input')
@@ -141,76 +140,84 @@ const ModalEditor = ({ modal }: ModalEditorProps) => {
     }
   }, [])
 
-  const handleSubmit = async () => {
-    if (contents === '') {
-      alert('내용을 입력해주세요')
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!contents.trim() || contents.trim() === '<p><br></p>') {
+      setFeedback({ message: '공지 내용을 입력해 주세요.', error: true })
       return
     }
     const expiration = new Date(`${modalEndTime}:00+09:00`)
     if (Number.isNaN(expiration.getTime())) {
-      alert('만료 시간을 입력해주세요.')
+      setFeedback({ message: '만료 시간을 입력해 주세요.', error: true })
       return
     }
+
+    setBusy(true)
+    setFeedback(null)
     try {
       const response = await fetch('/api/modal/updateModal', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           modal_contents: contents,
           modal_endtime: expiration.toISOString(),
         }),
       })
-
-      if (response.ok) {
-        alert('공지가 등록되었습니다.')
-        // console.log('response', response.json())
-        // window.location.reload()
-        // Handle success, e.g., redirect or show a success message
-      } else {
-        alert('공지 등록에 실패하였습니다.')
-        // Handle errors, e.g., show an error message to the user
-      }
-    } catch (error: any) {
-      alert('공지 등록에 실패하였습니다.')
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.message ?? '팝업 공지를 저장하지 못했습니다.')
+      setPublished(result)
+      router.refresh()
+      setFeedback({ message: '팝업 공지를 저장했습니다.' })
+    } catch (error) {
+      setFeedback({ message: error instanceof Error ? error.message : '팝업 공지를 저장하지 못했습니다.', error: true })
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <>
-      <StyledVideo>
-        <Input
-          label="만료 시간 (한국 시간)"
-          id="modalEndTime"
-          type="datetime-local"
-          value={modalEndTime}
-          onChange={e => setModalEndTime(e.target.value)}
-          crossOrigin={undefined}
-          style={{ width: '100%' }}
-        />
+    <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <fieldset disabled={busy} className="grid min-w-0 gap-5 px-4 py-5 min-[640px]:px-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isLive ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+            {isLive ? '홈에 표시 중' : published ? '게시 종료' : '등록된 공지 없음'}
+          </span>
+          {published && <span className="text-sm text-slate-500">만료 {formatSeoulDate(published.modal_endtime, true)}</span>}
+        </div>
 
-        <QuillNoSSRWrapper
-          style={{ height: '600px' }}
-          forwardedRef={quillInstance}
-          value={contents}
-          onChange={setContents}
-          modules={modules}
-          theme="snow"
-          placeholder="내용을 입력해주세요."
-        />
-      </StyledVideo>
+        <label className="grid max-w-sm gap-1.5 text-sm font-semibold text-slate-700" htmlFor="modalEndTime">
+          <span className="flex items-center gap-1.5">
+            <ClockIcon aria-hidden="true" className="h-4 w-4 text-slate-500" />
+            만료 시간 <span className="font-normal text-slate-500">(한국 시간)</span>
+          </span>
+          <input
+            id="modalEndTime"
+            className={formField}
+            type="datetime-local"
+            value={modalEndTime}
+            onChange={event => setModalEndTime(event.target.value)}
+            required
+          />
+        </label>
 
-      <Button
-        onClick={handleSubmit}
-        color="blue-gray"
-        size="lg"
-        variant="outlined"
-        fullWidth
-      >
-        제출하기
-      </Button>
-    </>
+        <div className="min-w-0">
+          <p id="popup-content-label" className="mb-1.5 text-sm font-semibold text-slate-700">공지 내용</p>
+          <StyledEditor className="rounded-xl border border-slate-200" role="group" aria-labelledby="popup-content-label">
+            <QuillNoSSRWrapper
+              forwardedRef={quillInstance}
+              value={contents}
+              onChange={setContents}
+              modules={modules}
+              readOnly={busy}
+              theme="snow"
+              placeholder="홈에서 보여 줄 공지를 입력하세요."
+            />
+          </StyledEditor>
+        </div>
+      </fieldset>
+      <SaveFooter label="팝업 공지 저장" busy={busy} feedback={feedback} />
+    </form>
   )
 }
 
