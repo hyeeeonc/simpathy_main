@@ -1,3 +1,4 @@
+import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
 import 'react-quill/dist/quill.snow.css'
@@ -71,7 +72,7 @@ const PostPage = async (props: any) => {
         </div>
         <FileList files={currentFiles} />
           {board_id === 14 && (
-            <AbsenceReviewVideoNotice />
+            <AbsenceReviewVideoNotice text={(await getSiteContent()).notices.reviewVideo} />
           )}
           {board_id === 19 && (
             <AbsenceMakeupClassNotice />

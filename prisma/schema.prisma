@@ -289,3 +289,18 @@ enum attend_snapshot_status {
   O_OTHER_BRANCH
   X
 }
+
+model site_setting {
+  setting_key String @id @db.VarChar(32)
+  value       Json
+}
+
+model landing_image {
+  slot         String   @db.VarChar(16)
+  device       String   @db.VarChar(8)
+  content_type String   @db.VarChar(16)
+  content      Bytes    @db.LongBlob
+  updated_at   DateTime @db.DateTime(3)
+
+  @@id([slot, device])
+}

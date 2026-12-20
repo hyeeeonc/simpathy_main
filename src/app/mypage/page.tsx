@@ -34,7 +34,7 @@ async function Mypage() {
             user_id={user_id}
             questions={questions}
           />
-          {grade_id <= 2 && <MyPageAdmin />}
+          {grade_id <= 2 && <MyPageAdmin isOperator={grade_id === 1} />}
         </>
       )
     }
