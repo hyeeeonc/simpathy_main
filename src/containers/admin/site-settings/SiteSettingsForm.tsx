@@ -158,7 +158,57 @@ function SiteContentForm({ initialContent }: { initialContent: SiteContent }) {
   )
 }
 
-export default function SiteSettingsForm({ content, images }: { content: SiteContent; images: LandingImageManifest }) {
+function QnaTypesForm({ types }: { types: string[] }) {
+  const router = useRouter()
+  const [text, setText] = useState(types.join('\n'))
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setStatus('')
+    try {
+      const names = text.split('\n').map(name => name.trim()).filter(Boolean)
+      const saved: string[] = await save(
+        '/api/admin/site-settings/qna-types',
+        JSON.stringify(names),
+        { 'Content-Type': 'application/json' },
+      )
+      setText(saved.join('\n'))
+      router.refresh()
+      setStatus('질문유형을 저장했습니다.')
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : '저장 중 문제가 발생했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <h2 className="text-xl font-bold">질문유형</h2>
+      <label className="block">
+        <span className="text-sm">한 줄에 하나씩, 새 질문에서 표시할 순서로 입력하세요. 기존 질문에는 저장 당시 유형이 표시됩니다.</span>
+        <textarea
+          aria-label="질문유형 목록"
+          className={fieldClass}
+          value={text}
+          rows={5}
+          disabled={busy}
+          required
+          onChange={event => setText(event.target.value)}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className={buttonClass} disabled={busy}>{busy ? '저장 중' : '질문유형 저장'}</button>
+        <span role="status">{status}</span>
+      </div>
+    </form>
+  )
+}
+
+export default function SiteSettingsForm({ content, images, qnaTypes }: { content: SiteContent; images: LandingImageManifest; qnaTypes: string[] }) {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
@@ -167,6 +217,7 @@ export default function SiteSettingsForm({ content, images }: { content: SiteCon
         {landingImageSlots.map(slot => <LandingImageForm key={slot} slot={slot} images={images[slot]} />)}
       </section>
       <SiteContentForm initialContent={content} />
+      <QnaTypesForm types={qnaTypes} />
     </div>
   )
 }

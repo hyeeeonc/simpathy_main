@@ -14,7 +14,7 @@ export function getQnaSearchConditions(
         ? Number(isAnswered)
         : undefined,
     post_qnatype:
-      typeof qnaType === 'string' && ['문학', '독서', '기타'].includes(qnaType)
+      typeof qnaType === 'string' && qnaType.length > 0 && qnaType.length <= 50
         ? qnaType
         : undefined,
     post_qnatarget:

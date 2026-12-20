@@ -1,3 +1,4 @@
+import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getQnaSearchConditions } from '@/services/board/qnaPagination'
 import { getPageNumber } from '@/services/board/pageNumber'
@@ -71,7 +72,7 @@ const QnaReplyPage = async (props: any) => {
           <div className="text-sky-800 text-3xl font-bold mb-10 ">
             {user_id} 답변 목록
           </div>
-          <QnaReplyTable userId={user_id} replies={replies} />
+          <QnaReplyTable qnaTypes={await getQnaFilterTypes({ qnareply: { some: { user_id } } })} userId={user_id} replies={replies} />
           <BoardPagination
             page={page}
             totalPage={totalPage}

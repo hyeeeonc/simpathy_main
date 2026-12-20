@@ -1,4 +1,5 @@
 import prisma from '@/libs/prisma'
+import { getQnaTypes } from '@/services/board/qnaTypes'
 import getCurrentUser from '@/services/getCurrentUser'
 import { Prisma } from '@prisma/client'
 
@@ -9,11 +10,22 @@ export async function PUT(request: Request) {
   const { post_qnatype, post_id, post_qnatarget, post_title, post_contents } =
     await request.json()
 
+  if (typeof post_qnatype !== 'string' || post_qnatype.length > 50) {
+    return new Response(null, { status: 400 })
+  }
+  const isCurrentType = (await getQnaTypes()).includes(post_qnatype)
+  const where = { post_id, user_id: currentUser.user_id }
+  if (!isCurrentType) {
+    const existing = await prisma.qnapost.findUnique({ where, select: { post_qnatype: true } })
+    if (!existing) return new Response(null, { status: 404 })
+    if (existing.post_qnatype !== post_qnatype) return new Response(null, { status: 400 })
+  }
+
   try {
     const post = await prisma.qnapost.update({
-      where: { post_id, user_id: currentUser.user_id },
+      where: { ...where, ...(isCurrentType ? {} : { post_qnatype }) },
       data: {
-        post_qnatype,
+        post_qnatype: isCurrentType ? post_qnatype : undefined,
         post_qnatarget,
         post_title,
         post_contents,

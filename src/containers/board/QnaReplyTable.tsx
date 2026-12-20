@@ -189,9 +189,11 @@ const QnaAnswerType = ({ isAnswered }: { isAnswered: number }) => {
 }
 
 const QnaReplyTable = ({
+  qnaTypes,
   replies,
   userId,
 }: {
+  qnaTypes: string[]
   replies: any
   userId: string
 }) => {
@@ -258,9 +260,7 @@ const QnaReplyTable = ({
           </Select>
           <Select label="종류" value={qnaType} onChange={handleQnaType}>
             <Option value={''}>전체</Option>
-            <Option value={'문학'}>문학</Option>
-            <Option value={'독서'}>독서</Option>
-            <Option value={'기타'}>기타</Option>
+            {qnaTypes.map(type => <Option key={type} value={type}>{type}</Option>)}
           </Select>
           <Select label="질문대상" value={qnaTarget} onChange={handleQnaTarget}>
             <Option value={''}>전체</Option>
