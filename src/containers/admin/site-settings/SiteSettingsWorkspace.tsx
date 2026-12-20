@@ -81,7 +81,7 @@ export default function SiteSettingsWorkspace({
 
   return (
     <main className={`${styles.workspace} -mx-2 my-7 rounded-[26px] border border-[#e4e9f2] bg-[#f5f7fb] px-3 pb-4 pt-3 text-[#0f172a]`}>
-      <header className={`${styles.header} mb-4 flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-gradient-to-br from-white to-[#e9eef9] px-4 py-5 ring-1 ring-[#e6ebf5]`}>
+      <header className={`${styles.header} mb-4 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#e4e9f2] bg-white px-4 py-5`}>
         <div>
           <Link href="/mypage" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#283e6b] hover:underline">
             <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
