@@ -264,6 +264,7 @@ model attend_snapshot {
   updated_at        DateTime?              @default(now()) @db.DateTime(0)
 
   @@unique([attend_date, branch_id, user_id], map: "unique_attend")
+  @@index([branch_id])
 }
 
 model attend_summary {
@@ -283,6 +284,7 @@ model attend_summary {
   updated_at         DateTime? @default(now()) @db.DateTime(0)
 
   @@unique([attend_date, branch_id], map: "unique_summary")
+  @@index([branch_id])
 }
 
 enum attend_snapshot_status {
