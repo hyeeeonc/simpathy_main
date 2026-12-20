@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import { getQnaTypes } from '@/services/board/qnaTypes'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -14,7 +15,7 @@ export async function PUT(request: Request) {
     return new Response(null, { status: 400 })
   }
   const isCurrentType = (await getQnaTypes()).includes(post_qnatype)
-  const where = { post_id, user_id: currentUser.user_id }
+  const where = { post_id, is_archived: activeQuestionWhere.is_archived, user_id: currentUser.user_id }
   if (!isCurrentType) {
     const existing = await prisma.qnapost.findUnique({ where, select: { post_qnatype: true } })
     if (!existing) return new Response(null, { status: 404 })
@@ -29,7 +30,7 @@ export async function PUT(request: Request) {
         post_qnatarget,
         post_title,
         post_contents,
-        post_upload_time: new Date(),
+        post_update_time: new Date(),
       },
     })
     return Response.json(post)

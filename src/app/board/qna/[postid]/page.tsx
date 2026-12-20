@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation'
+import { isArchivedQuestion } from '@/services/board/qnaArchive'
 import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
@@ -49,10 +51,16 @@ const PostPage = async (props: any) => {
     post_upload_time: Date
     post_update_time: Date | null
     reserve_user_id: string | null
+    is_archived: boolean
     user: {
       user_name: string
       grade_id: number
     }
+  }
+
+  if (currentPost && isArchivedQuestion(currentPost)) {
+    if (currentUser && currentUser.grade_id <= 2) redirect(`/admin/qna/${post_id}`)
+    return <div>보관된 질문입니다.</div>
   }
 
   // 예약자 정보 가져오기

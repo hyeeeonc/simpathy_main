@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import type { Prisma } from '@prisma/client'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -11,7 +12,7 @@ export async function GET() {
     recipient_id: user.user_id,
     OR: [
       { post: { board: { board_read_auth: { gte: user.grade_id } } } },
-      ...(user.grade_id < 6 ? [{ qnapost: { user_id: { not: '(알 수 없음)' } } }] : []),
+      ...(user.grade_id < 6 ? [{ qnapost: activeQuestionWhere }] : []),
     ],
   }
   const [rows, unreadCount] = await prisma.$transaction([

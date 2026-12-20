@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { NextResponse } from 'next/server'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
     const result = await prisma.qnapost.updateMany({
       where: {
         post_id: postId,
+        ...activeQuestionWhere,
         post_isAnswered: { in: [0, 2] },
         OR: [{ reserve_user_id: null }, { reserve_user_id: '' }],
       },
@@ -26,7 +28,7 @@ export async function POST(req: Request) {
     }
 
     const post = await prisma.qnapost.findUnique({
-      where: { post_id: postId },
+      where: { post_id: postId, ...activeQuestionWhere },
       select: { reserve_user_id: true, post_isAnswered: true },
     })
 
@@ -62,7 +64,7 @@ export async function DELETE(req: Request) {
     const { post_id } = await req.json()
 
     const post = await prisma.qnapost.findUnique({
-      where: { post_id: Number(post_id) },
+      where: { post_id: Number(post_id), ...activeQuestionWhere },
       select: { reserve_user_id: true, user_id: true },
     })
 
@@ -75,11 +77,15 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: '예약을 취소할 권한이 없습니다.' }, { status: 403 })
     }
 
-    // 예약 취소하기
-    await prisma.qnapost.update({
-      where: { post_id: Number(post_id) },
+    const { count } = await prisma.qnapost.updateMany({
+      where: {
+        post_id: Number(post_id),
+        ...activeQuestionWhere,
+        ...(currentUser.grade_id === 1 ? {} : { reserve_user_id: currentUser.user_id }),
+      },
       data: { reserve_user_id: null },
     })
+    if (!count) return NextResponse.json({ error: '예약 상태가 변경되었습니다.' }, { status: 409 })
 
     return NextResponse.json({ message: '예약이 취소되었습니다.' })
   } catch (error) {

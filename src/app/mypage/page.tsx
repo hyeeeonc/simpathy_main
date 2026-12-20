@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import MyPageUser from '@/containers/mypage/MyPageUser'
@@ -18,9 +19,9 @@ async function Mypage() {
         where: { grade_id },
         select: { grade_name: true },
       }),
-      prisma.qnareply.count({ where: { user_id } }),
+      prisma.qnareply.count({ where: { user_id, qnapost: activeQuestionWhere } }),
       prisma.post.count({ where: { user_id } }),
-      prisma.qnapost.count({ where: { user_id } }),
+      prisma.qnapost.count({ where: { AND: [activeQuestionWhere, { user_id }] } }),
     ])
 
     if (branch) {

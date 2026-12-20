@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getQnaSearchConditions } from '@/services/board/qnaPagination'
@@ -29,7 +30,7 @@ const QnaReplyPage = async (props: any) => {
 
   const where = {
     user_id,
-    qnapost: getQnaSearchConditions(props.searchParams),
+    qnapost: { AND: [activeQuestionWhere, getQnaSearchConditions(props.searchParams)] },
   }
 
   // 데이터베이스에서 qnapost와 qnareply를 조인하여 가져오기
@@ -72,7 +73,7 @@ const QnaReplyPage = async (props: any) => {
           <div className="text-sky-800 text-3xl font-bold mb-10 ">
             {user_id} 답변 목록
           </div>
-          <QnaReplyTable qnaTypes={await getQnaFilterTypes({ qnareply: { some: { user_id } } })} userId={user_id} replies={replies} />
+          <QnaReplyTable qnaTypes={await getQnaFilterTypes({ ...activeQuestionWhere, qnareply: { some: { user_id } } })} userId={user_id} replies={replies} />
           <BoardPagination
             page={page}
             totalPage={totalPage}

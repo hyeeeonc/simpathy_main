@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 
@@ -13,14 +14,14 @@ export async function PUT(request: Request) {
 
   const status = await prisma.$transaction(async tx => {
     const question = await tx.qnapost.findUnique({
-      where: { post_id },
+      where: { post_id, ...activeQuestionWhere },
       select: { user_id: true },
     })
     if (!question) return 404
     if (question.user_id !== user.user_id) return 403
 
     const { count } = await tx.qnapost.updateMany({
-      where: { post_id, user_id: user.user_id, post_isAnswered: 1 },
+      where: { post_id, is_archived: false, user_id: user.user_id, post_isAnswered: 1 },
       data: { post_isAnswered: 2 },
     })
     if (!count) return 200

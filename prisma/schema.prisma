@@ -190,11 +190,13 @@ model qnapost {
   post_upload_time DateTime   @db.DateTime(0)
   post_update_time DateTime?  @db.DateTime(0)
   reserve_user_id  String?    @db.VarChar(50)
+  is_archived      Boolean    @default(false)
   user             user       @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "user_id_fk")
   qnareply         qnareply[]
   notification     notification[]
 
   @@index([user_id], map: "user_id_fk")
+  @@index([is_archived, post_upload_time, post_id])
 }
 
 model qnareply {

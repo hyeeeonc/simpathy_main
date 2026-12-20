@@ -1,3 +1,5 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
+import { Prisma } from '@prisma/client'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import { notifyQuestionAuthor } from '@/services/notifications/qna'
@@ -19,7 +21,7 @@ export async function writeQnaReply(request: Request, requireOrigin = false) {
 
   const status = await prisma.$transaction(async tx => {
     const question = await tx.qnapost.findUnique({
-      where: { post_id },
+      where: { post_id, ...activeQuestionWhere },
       select: { post_id: true, user_id: true, user: { select: { grade_id: true } } },
     })
     if (!question) return 404
@@ -46,7 +48,7 @@ export async function writeQnaReply(request: Request, requireOrigin = false) {
       await notifyQuestionAuthor(tx, question, user.user_id, 'QNA_REPLY')
     }
     return 200
-  })
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
   return new Response(null, { status })
 }
