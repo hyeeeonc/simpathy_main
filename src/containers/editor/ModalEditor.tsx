@@ -9,6 +9,7 @@ import { ImageResize } from 'quill-image-resize-module-ts'
 import AWS from 'aws-sdk'
 import { formatSeoulDate } from '@/utils/date'
 import { ClockIcon } from '@heroicons/react/24/outline'
+import styles from '@/containers/admin/site-settings/SiteSettingsLayout.module.css'
 import { formField, SaveFooter, type SaveFeedback } from '@/containers/admin/site-settings/SettingsControls'
 
 export type PopupNotice = {
@@ -176,20 +177,20 @@ const ModalEditor = ({ modal }: { modal: PopupNotice | null }) => {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <fieldset disabled={busy} className="grid min-w-0 gap-5 px-4 py-5 min-[640px]:px-6">
+    <form onSubmit={handleSubmit} className="rounded-2xl border border-[#e4e9f2] bg-white shadow-sm">
+      <fieldset disabled={busy} className={`${styles.panelInset} grid min-w-0 gap-5 px-4 py-5`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isLive ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isLive ? 'bg-[#ecfdf5] text-[#065f46]' : 'bg-[#f1f5f9] text-[#475569]'}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-[#10b981]' : 'bg-[#94a3b8]'}`} />
             {isLive ? '홈에 표시 중' : published ? '게시 종료' : '등록된 공지 없음'}
           </span>
-          {published && <span className="text-sm text-slate-500">만료 {formatSeoulDate(published.modal_endtime, true)}</span>}
+          {published && <span className="text-sm text-[#64748b]">만료 {formatSeoulDate(published.modal_endtime, true)}</span>}
         </div>
 
-        <label className="grid max-w-sm gap-1.5 text-sm font-semibold text-slate-700" htmlFor="modalEndTime">
+        <label className="grid max-w-sm gap-1.5 text-sm font-semibold text-[#334155]" htmlFor="modalEndTime">
           <span className="flex items-center gap-1.5">
-            <ClockIcon aria-hidden="true" className="h-4 w-4 text-slate-500" />
-            만료 시간 <span className="font-normal text-slate-500">(한국 시간)</span>
+            <ClockIcon aria-hidden="true" className="h-4 w-4 text-[#64748b]" />
+            만료 시간 <span className="font-normal text-[#64748b]">(한국 시간)</span>
           </span>
           <input
             id="modalEndTime"
@@ -202,8 +203,8 @@ const ModalEditor = ({ modal }: { modal: PopupNotice | null }) => {
         </label>
 
         <div className="min-w-0">
-          <p id="popup-content-label" className="mb-1.5 text-sm font-semibold text-slate-700">공지 내용</p>
-          <StyledEditor className="rounded-xl border border-slate-200" role="group" aria-labelledby="popup-content-label">
+          <p id="popup-content-label" className="mb-1.5 text-sm font-semibold text-[#334155]">공지 내용</p>
+          <StyledEditor className="rounded-xl border border-[#e2e8f0]" role="group" aria-labelledby="popup-content-label">
             <QuillNoSSRWrapper
               forwardedRef={quillInstance}
               value={contents}

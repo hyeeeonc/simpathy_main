@@ -13,10 +13,11 @@ import {
   imageDevices, imageLimit, landingImageSlots, landingImageSpecs,
   type ImageDevice, type LandingImageManifest, type LandingImageSlot,
 } from '@/services/landingImageSpecs'
+import styles from './SiteSettingsLayout.module.css'
 import { formField, SaveFooter, type SaveFeedback } from './SettingsControls'
 
-const card = 'min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-sm'
-const neutralButton = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#c9d6f3] hover:text-[#283e6b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6985b9] disabled:cursor-not-allowed disabled:opacity-35'
+const card = 'min-w-0 rounded-2xl border border-[#e4e9f2] bg-white shadow-sm'
+const neutralButton = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#475569] transition hover:border-[#c9d6f3] hover:text-[#283e6b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6985b9] disabled:cursor-not-allowed disabled:opacity-35'
 
 async function save<T>(url: string, body: BodyInit, headers?: HeadersInit): Promise<T> {
   const response = await fetch(url, { method: 'PUT', body, headers })
@@ -53,13 +54,13 @@ function ImageDeviceField({ slot, device, image, selected, onChange }: {
   }, [selected])
 
   return (
-    <div className="min-w-0 rounded-xl border border-slate-200 bg-[#f8f9fc] p-2.5 min-[640px]:p-3">
-      <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-slate-700">
+    <div className={`${styles.deviceTile} min-w-0 rounded-xl border border-[#e2e8f0] bg-[#f8f9fc] p-2.5`}>
+      <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-[#334155]">
         <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#536d9d]" />
         {label}
-        <span className="ml-auto whitespace-nowrap text-xs font-medium tabular-nums text-slate-500">{spec.width} × {spec.height}px</span>
+        <span className="ml-auto whitespace-nowrap text-xs font-medium tabular-nums text-[#64748b]">{spec.width} × {spec.height}px</span>
       </div>
-      <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg bg-[#e9edf4] min-[640px]:h-32">
+      <div className={`${styles.imagePreview} relative flex h-28 items-center justify-center overflow-hidden rounded-lg bg-[#e9edf4]`}>
         <img
           src={preview || image.src}
           alt={`${landingImageSpecs[slot].label} ${label} ${preview ? '선택한 이미지' : '현재 이미지'}`}
@@ -89,7 +90,7 @@ function ImageDeviceField({ slot, device, image, selected, onChange }: {
           다운로드
         </a>
       </div>
-      {selected && <p className="mt-2 truncate text-xs text-slate-600" title={selected.name}>{selected.name}</p>}
+      {selected && <p className="mt-2 truncate text-xs text-[#475569]" title={selected.name}>{selected.name}</p>}
     </div>
   )
 }
@@ -130,8 +131,8 @@ function LandingImageForm({ slot, images }: { slot: LandingImageSlot; images: La
 
   return (
     <form onSubmit={submit} className={card}>
-      <h3 className="px-4 pt-4 text-base font-bold text-[#17253f] min-[640px]:px-6">{spec.label}</h3>
-      <fieldset disabled={busy} className="grid min-w-0 gap-2.5 px-4 py-3.5 min-[520px]:grid-cols-2 min-[640px]:gap-3 min-[640px]:px-6">
+      <h3 className={`${styles.panelInset} px-4 pt-4 text-base font-bold text-[#17253f]`}>{spec.label}</h3>
+      <fieldset disabled={busy} className={`${styles.panelInset} ${styles.imageGrid} grid min-w-0 gap-2.5 px-4 py-3.5`}>
         {imageDevices.map(device => (
           <ImageDeviceField
             key={device}
@@ -180,7 +181,7 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
 
   return (
     <form onSubmit={submit} className={card}>
-      <fieldset disabled={busy} className="grid min-w-0 gap-5 px-4 pb-5 pt-4 min-[640px]:px-6">
+      <fieldset disabled={busy} className={`${styles.panelInset} grid min-w-0 gap-5 px-4 pb-5 pt-4`}>
         <div>
           <h3 className="mb-2.5 text-base font-bold text-[#17253f]">안내문</h3>
           <div className="mb-3 flex flex-wrap gap-1.5" aria-label="편집할 안내문" role="group">
@@ -207,14 +208,14 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
             />
           </label>
         </div>
-        <div className="border-t border-slate-100 pt-4">
+        <div className="border-t border-[#f1f5f9] pt-4">
           <h3 className="mb-2.5 text-base font-bold text-[#17253f]">하단 SNS 링크</h3>
-          <div className="grid min-w-0 gap-2.5 min-[640px]:grid-cols-2">
+          <div className={`${styles.socialGrid} grid min-w-0 gap-2.5`}>
             {socialKeys.map(key => (
-              <div key={key} className="grid min-w-0 gap-2.5 rounded-xl border border-slate-200 bg-[#f8f9fc] p-3">
+              <div key={key} className="grid min-w-0 gap-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8f9fc] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <strong className="text-sm text-slate-800">{socialLabels[key]}</strong>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <strong className="text-sm text-[#1e293b]">{socialLabels[key]}</strong>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#475569]">
                     <input
                       type="checkbox"
                       role="switch"
@@ -226,7 +227,7 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
                         social: { ...content.social, [key]: { ...content.social[key], enabled: event.target.checked } },
                       })}
                     />
-                    <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-slate-300 transition after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:bg-[#3e5991] peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-[#6985b9] peer-focus-visible:ring-offset-2" />
+                    <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-[#cbd5e1] transition after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:bg-[#3e5991] peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-[#6985b9] peer-focus-visible:ring-offset-2" />
                     표시
                   </label>
                 </div>
@@ -295,10 +296,10 @@ export function QnaTypesPanel({ types }: { types: string[] }) {
 
   return (
     <form onSubmit={submit} className={card}>
-      <fieldset disabled={busy} className="min-w-0 space-y-3 px-4 pb-4 pt-4 min-[640px]:px-6">
+      <fieldset disabled={busy} className={`${styles.panelInset} min-w-0 space-y-3 px-4 pb-4 pt-4`}>
         <ul className="grid gap-2">
           {items.map((item, index) => (
-            <li key={item.id} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#f8f9fc] p-1.5 min-[640px]:gap-3 min-[640px]:p-2.5">
+            <li key={item.id} className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8f9fc] p-2">
               <input
                 type="text"
                 className={formField}

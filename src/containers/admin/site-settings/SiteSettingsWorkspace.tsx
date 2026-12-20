@@ -13,12 +13,13 @@ import {
 } from '@heroicons/react/24/outline'
 import type { LandingImageManifest } from '@/services/landingImageSpecs'
 import type { SiteContent } from '@/services/siteSettingsDefaults'
+import styles from './SiteSettingsLayout.module.css'
 import { LandingImagesPanel, SiteContentPanel, QnaTypesPanel } from './SiteSettingsForm'
 import type { PopupNotice } from '@/containers/editor/ModalEditor'
 
 const ModalEditor = dynamic(() => import('@/containers/editor/ModalEditor'), {
   ssr: false,
-  loading: () => <div role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">팝업 편집기를 불러오는 중…</div>,
+  loading: () => <div role="status" className="rounded-2xl border border-[#e2e8f0] bg-white p-6 text-sm text-[#64748b]">팝업 편집기를 불러오는 중…</div>,
 })
 
 const sections = [
@@ -79,14 +80,14 @@ export default function SiteSettingsWorkspace({
   }
 
   return (
-    <main className="-mx-2 my-7 rounded-[26px] border border-[#e4e9f2] bg-[#f5f7fb] px-3 pb-4 text-slate-900 min-[640px]:my-10 min-[640px]:p-5 min-[960px]:p-6">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-gradient-to-br from-white to-[#e9eef9] px-4 py-5 ring-1 ring-[#e6ebf5] min-[640px]:mb-5 min-[640px]:px-6 min-[640px]:py-6">
+    <main className={`${styles.workspace} -mx-2 my-7 rounded-[26px] border border-[#e4e9f2] bg-[#f5f7fb] px-3 pb-4 pt-3 text-[#0f172a]`}>
+      <header className={`${styles.header} mb-4 flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-gradient-to-br from-white to-[#e9eef9] px-4 py-5 ring-1 ring-[#e6ebf5]`}>
         <div>
-          <Link href="/mypage" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#283e6b] hover:underline">
+          <Link href="/mypage" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#283e6b] hover:underline">
             <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
             마이페이지
           </Link>
-          <h1 className="mt-2.5 text-3xl font-bold tracking-tight text-[#17253f] min-[640px]:text-4xl">사이트 설정</h1>
+          <h1 className={`${styles.title} mt-2.5 text-3xl font-bold tracking-tight text-[#17253f]`}>사이트 설정</h1>
         </div>
         <Link href="/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#dce3f1] bg-white/80 px-3 py-2 text-sm font-medium text-[#283e6b] transition hover:bg-white">
           홈 열기
@@ -94,11 +95,11 @@ export default function SiteSettingsWorkspace({
         </Link>
       </header>
 
-      <div className="grid min-w-0 gap-4 min-[960px]:grid-cols-[188px_minmax(0,1fr)] min-[960px]:gap-5">
+      <div className={`${styles.layout} grid min-w-0 gap-4`}>
         <div
           role="tablist"
           aria-label="사이트 설정 항목"
-          className="flex min-w-0 gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm min-[960px]:sticky min-[960px]:top-5 min-[960px]:grid min-[960px]:self-start"
+          className={`${styles.tabs} min-w-0 gap-1 rounded-2xl border border-[#e4e9f2] bg-white p-1.5 shadow-sm`}
         >
           {sections.map(({ id, title, Icon }, index) => {
             const selected = active === id
@@ -113,7 +114,7 @@ export default function SiteSettingsWorkspace({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => select(id)}
                 onKeyDown={event => navigateTabs(event, index)}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6985b9] min-[640px]:px-3 min-[960px]:w-full ${selected ? 'bg-[#eaf0fc] text-[#283e6b]' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                className={`${styles.tab} inline-flex shrink-0 items-center whitespace-nowrap rounded-xl font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6985b9] ${selected ? 'bg-[#eaf0fc] text-[#283e6b]' : 'text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]'}`}
               >
                 <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
                 {title}
@@ -132,8 +133,8 @@ export default function SiteSettingsWorkspace({
               hidden={active !== id}
             >
               <div className="mb-4 px-1 py-0.5">
-                <h2 className="text-xl font-bold tracking-tight text-[#17253f] min-[640px]:text-2xl">{title}</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p>
+                <h2 className={`${styles.sectionTitle} text-xl font-bold tracking-tight text-[#17253f]`}>{title}</h2>
+                <p className="mt-1 text-sm leading-6 text-[#475569]">{description}</p>
               </div>
               {id === 'images' && <LandingImagesPanel images={images} />}
               {id === 'popup' && openedPopup && <ModalEditor modal={popup} />}
