@@ -16,6 +16,7 @@ model board {
   category_id      Int
   board_order      Int
   comments_enabled Boolean   @default(true)
+  makeup_type      String?   @unique @db.VarChar(12)
   category         category @relation(fields: [category_id], references: [category_id], onUpdate: Restrict, map: "FK_board_category_id_category_category_id")
   post             post[]
 
@@ -128,6 +129,7 @@ model post {
   post_upload_time DateTime  @db.DateTime(0)
   post_update_time DateTime? @db.DateTime(0)
   isNotice         Boolean?  @default(false)
+  makeup_confirmed Boolean   @default(false)
   file             file[]
   board            board     @relation(fields: [board_id], references: [board_id], onUpdate: Restrict, map: "FK_post_board_id_board_board_id")
   user             user      @relation(fields: [user_id], references: [user_id], onUpdate: Restrict, map: "FK_post_user_id_user_user_id")
