@@ -26,10 +26,9 @@ export async function DELETE(request: Request) {
         return { status: 409, message: `회원 ${users}명이 배정되어 있습니다. 회원 관리에서 소속 지점을 변경한 뒤 다시 시도해 주세요.` }
       }
 
-      const hasHistory = await tx.consulting.findFirst({ where: { branch_id }, select: { consulting_id: true } }) ||
-        await tx.branchpost.findFirst({ where: { branch_id }, select: { post_id: true } })
-      if (hasHistory) {
-        return { status: 409, message: '연결된 상담 또는 게시물 기록이 있어 이 지점을 보존합니다.' }
+      const hasConsultation = await tx.consulting.findFirst({ where: { branch_id }, select: { consulting_id: true } })
+      if (hasConsultation) {
+        return { status: 409, message: '연결된 상담 기록이 있어 이 지점을 보존합니다.' }
       }
 
       await tx.branch.delete({ where: { branch_id } })

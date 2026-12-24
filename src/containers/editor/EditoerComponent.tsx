@@ -109,18 +109,14 @@ const NoticeContainer = styled.div`
 interface EditorComponentProps {
   qnaTypes: string[]
   notices: { qna: string; reviewVideo: string }
-  grade_id?: number
   boards?: Board[]
-  branches?: any[]
   board_id?: number
 }
 
 const EditorComponent = ({
   qnaTypes,
   notices,
-  grade_id = 0,
   boards = [],
-  branches = [],
   board_id = 0,
 }: EditorComponentProps) => {
   const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
@@ -290,28 +286,6 @@ const EditorComponent = ({
         } catch (error: any) {
           alert('파일 업로드에 실패하였습니다.')
         }
-      } else if (boardType === 2) {
-        try {
-          const response = await fetch('/api/editor/branch/addFiles', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              files: uploadedUrls,
-              post_id: post_id,
-            }),
-          })
-
-          if (response.ok) {
-            alert('파일 업로드가 완료되었습니다.')
-          } else {
-            alert('파일 업로드에 실패하였습니다.')
-            // Handle errors, e.g., show an error message to the user
-          }
-        } catch (error: any) {
-          alert('파일 업로드에 실패하였습니다.')
-        }
       }
     } catch (error) {
       alert('파일 업로드에 실패하였습니다.')
@@ -390,58 +364,6 @@ const EditorComponent = ({
           setContents('')
           // 새로운 경로로 이동
           router.push(`/board/${board_id}/${post_id}`)
-        } else {
-          alert('작성에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
-          setOffButton(false)
-          // Handle errors, e.g., show an error message to the user
-        }
-      } catch (error: any) {
-        alert('작성에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
-        setOffButton(false)
-      }
-    } else if (boardType === 2) {
-      if (!selectedBoard) {
-        alert('게시판을 선택해주세요.')
-
-        setOffButton(false)
-        return
-      }
-      try {
-        const response = await fetch('/api/editor/branch/writePost', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            branch_id: selectedBoard,
-            post_title: title,
-            post_contents: contents,
-          }),
-        })
-
-        if (handleUnauthorized(response)) {
-          setOffButton(false)
-          return
-        }
-
-        if (response.status === 403) {
-          alert('이 게시판에 글을 쓸 권한이 없습니다.')
-          setOffButton(false)
-          return
-        }
-
-        if (response.ok) {
-          const responseData = await response.json()
-          const { post_id } = responseData // post_id 추출
-
-          // 파일 업로드
-          FileHandler(post_id)
-          alert('작성이 완료되었습니다.')
-          setSelectedBoard(0)
-          setTitle('')
-          setContents('')
-          // 새로운 경로로 이동
-          router.push(`/board/branch`)
         } else {
           alert('작성에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
           setOffButton(false)
@@ -535,7 +457,6 @@ const EditorComponent = ({
     <>
       {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <EditorHeaderConatier>
-        {/* {grade_id >= 5 && ( */}
         <div className="flex h-[45px] w-max gap-4 mb-[10px]">
           <Button
             variant={boardType === 0 ? 'filled' : 'outlined'}
@@ -553,38 +474,7 @@ const EditorComponent = ({
           >
             질문
           </Button>
-          {grade_id === 1 && (
-            <Button
-              variant={boardType === 2 ? 'filled' : 'outlined'}
-              onClick={() => {
-                boardTypeHandler(2)
-              }}
-            >
-              지점별
-            </Button>
-          )}
         </div>
-        {/* )} */}
-        {/* {grade_id < 1 && grade_id >= 5 && (
-          <div className="flex h-[45px] w-max gap-4 mb-[10px]">
-            <Button
-              variant={boardType === 0 ? 'filled' : 'outlined'}
-              onClick={() => {
-                boardTypeHandler(0)
-              }}
-            >
-              일반
-            </Button>
-            <Button
-              variant={boardType === 1 ? 'filled' : 'outlined'}
-              onClick={() => {
-                boardTypeHandler(1)
-              }}
-            >
-              질문
-            </Button>
-          </div>
-        )} */}
         {boardType === 1 && (
           <>
             <QnaNotice text={notices.qna} />
@@ -702,15 +592,6 @@ const EditorComponent = ({
               </Select> */}
             </>
           )}
-          {boardType === 2 && (
-            <Select onChange={boardHandler} size="lg" label="지점 선택">
-              {branches.map((branch, idx) => (
-                <Option key={idx} value={branch.branch_id.toString()}>
-                  {branch.branch_name}
-                </Option>
-              ))}
-            </Select>
-          )}
         </EditorHeaderSelectorContainer>
         <Input
           onChange={titleHandler}
@@ -731,7 +612,7 @@ const EditorComponent = ({
           placeholder="내용을 입력해주세요."
         />
       </StyledVideo>
-      {(boardType === 0 || boardType === 2) && (
+      {boardType === 0 && (
         <>
           <MyComponent setSelectedFiles={setSelectedFiles} />
 

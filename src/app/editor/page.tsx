@@ -21,9 +21,8 @@ const Editor = async (props: any) => {
   }
 
   const permissions = await getBoardPermissions(currentUser.grade_id)
-  const [userBoards, branches, content, qnaTypes] = await Promise.all([
+  const [userBoards, content, qnaTypes] = await Promise.all([
     prisma.board.findMany({ where: permissions.where('board_write_auth') }),
-    prisma.branch.findMany(),
     getSiteContent(),
     getQnaTypes(),
   ])
@@ -47,10 +46,8 @@ const Editor = async (props: any) => {
       <EditorComponent
         qnaTypes={qnaTypes}
         notices={content.notices}
-        grade_id={currentUser?.grade_id}
         board_id={boardParamHandler()}
         boards={userBoards}
-        branches={branches}
       />
     </div>
   )

@@ -75,7 +75,7 @@ export default function AdminBranch({ branches }: { branches: Branch[] }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm">회원이나 상담·게시물 기록이 연결된 지점은 삭제할 수 없습니다.</p>
+      <p className="text-sm">회원이나 상담 기록이 연결된 지점은 삭제할 수 없습니다.</p>
       <p className="text-sm" role="status">{status}</p>
       <div className="space-y-3">
         {branches.map(branch => (

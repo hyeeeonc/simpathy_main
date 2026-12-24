@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { getBoardPermissions, getMembershipLevel } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaTypes } from '@/services/board/qnaTypes'
@@ -14,6 +15,7 @@ const EditorComponent = dynamic(
 const PostUpdatePage = async (props: any) => {
   const post_id = Number(props.params.postid)
   const board_type = Number(props.params.boadtype)
+  if (![0, 1].includes(board_type) || !Number.isSafeInteger(post_id) || post_id < 1) notFound()
   const currentUser = await getCurrentUser()
   const currentFiles = await prisma.file.findMany({
     where: { post_id },
@@ -27,10 +29,6 @@ const PostUpdatePage = async (props: any) => {
       : board_type === 1
       ? await prisma.qnapost.findUnique({
           where: { post_id, ...activeQuestionWhere },
-        })
-      : board_type === 2
-      ? await prisma.branchpost.findUnique({
-          where: { post_id },
         })
       : null
 
@@ -58,9 +56,8 @@ const PostUpdatePage = async (props: any) => {
   }
 
   const permissions = await getBoardPermissions(currentUser.grade_id)
-  const [userBoards, branches, content, qnaTypes] = await Promise.all([
+  const [userBoards, content, qnaTypes] = await Promise.all([
     prisma.board.findMany({ where: permissions.where('board_write_auth') }),
-    prisma.branch.findMany(),
     getSiteContent(),
     getQnaTypes(),
   ])
@@ -77,10 +74,8 @@ const PostUpdatePage = async (props: any) => {
       <EditorComponent
         qnaTypes={qnaTypes}
         qnaNotice={content.notices.qna}
-        grade_id={currentUser?.grade_id}
         board_id={boardId}
         boards={userBoards}
-        branches={branches}
         post={currentPost}
         board_type={board_type}
       />

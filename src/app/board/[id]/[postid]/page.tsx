@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
 import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
@@ -19,6 +20,7 @@ import { AbsenceMakeupClassNotice, AbsenceReviewVideoNotice } from '@/containers
 const PostPage = async (props: any) => {
   const post_id = Number(props.params.postid)
   const board_id = Number(props.params.id)
+  if (![board_id, post_id].every(id => Number.isSafeInteger(id) && id > 0)) notFound()
   const currentUser = await getCurrentUser()
   const currentPost = await prisma.post.findUnique({
     where: { post_id },

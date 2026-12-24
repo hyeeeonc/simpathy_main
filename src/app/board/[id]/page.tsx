@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
 import { formatSeoulDate } from '@/utils/date'
 import { withReplyCounts } from '@/services/board/replyCounts'
@@ -12,6 +13,7 @@ import BoardWriteButton from '@/containers/board/BoardWriteButton'
 const BoardPage = async (props: any) => {
   const pageSize = 15 // 한 페이지당 노출할 post 개수
   const board_id = Number(props.params.id)
+  if (!Number.isSafeInteger(board_id) || board_id < 1) notFound()
   const currentUser = await getCurrentUser()
   const currentBoard = await prisma.board.findUnique({
     where: { board_id },
