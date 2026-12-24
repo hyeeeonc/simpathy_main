@@ -20,12 +20,12 @@ const PostPage = async (props: any) => {
     where: { board_id },
   })
 
-  const currentReply = await prisma.reply.findMany({
+  const currentReply = currentBoard?.comments_enabled ? await prisma.reply.findMany({
     where: { post_id },
     orderBy: {
       reply_upload_time: 'asc',
     },
-  })
+  }) : []
 
   const currentFiles = await prisma.file.findMany({
     where: { post_id },
@@ -68,12 +68,12 @@ const PostPage = async (props: any) => {
           dangerouslySetInnerHTML={{ __html: currentPost.post_contents }}
         />
 
-      <div className="text-sky-800 text-xl font-bold my-[20px]">댓글</div>
-        <ReplyList
-            user={currentUser}
-            replies={currentReply}
-            post_id={post_id}
-        />
+        {currentBoard.comments_enabled && (
+          <>
+            <div className="text-sky-800 text-xl font-bold my-[20px]">댓글</div>
+            <ReplyList user={currentUser} replies={currentReply} post_id={post_id} />
+          </>
+        )}
       </div>
     </>
   )

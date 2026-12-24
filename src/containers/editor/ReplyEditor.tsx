@@ -40,6 +40,10 @@ const ReplyEditor = ({ post_id, origin_id }: EditorComponentProps) => {
       })
 
       if (handleUnauthorized(response)) return
+      if (response.status === 403) {
+        alert('댓글이 꺼져 있거나 게시판에 접근할 권한이 없습니다.')
+        return
+      }
       if (!response.ok) throw new Error('Reply submission failed')
 
       alert(`${kind}이 등록되었습니다.`)

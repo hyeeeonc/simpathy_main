@@ -15,6 +15,7 @@ model board {
   board_write_auth Int
   category_id      Int
   board_order      Int
+  comments_enabled Boolean   @default(true)
   category         category @relation(fields: [category_id], references: [category_id], onUpdate: Restrict, map: "FK_board_category_id_category_category_id")
   post             post[]
 

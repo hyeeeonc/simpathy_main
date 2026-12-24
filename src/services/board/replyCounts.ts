@@ -14,7 +14,10 @@ export async function withReplyCounts<Post extends { post_id: number }>(
   const rows =
     boardType === 'qna'
       ? await prisma.qnareply.groupBy(query)
-      : await prisma.reply.groupBy(query)
+      : await prisma.reply.groupBy({
+          ...query,
+          where: { ...query.where, post: { board: { comments_enabled: true } } },
+        })
   const counts = new Map(rows.map(row => [row.post_id, row._count.post_id]))
 
   return posts.map(post => ({

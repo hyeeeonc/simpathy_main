@@ -1,6 +1,7 @@
 'use client'
 
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import CommentSetting from './CommentSetting'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
@@ -35,6 +36,8 @@ const AdminBranchUpdateContainer = styled.div`
   background: white;
   border-radius: 10px;
   width: 1100px;
+  max-height: 90vh;
+  overflow-y: auto;
 
   z-index: 51;
 
@@ -73,6 +76,7 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
     board_write_auth: 0,
     category_id: 0,
     board_order: 0,
+    comments_enabled: true,
   })
 
   useEffect(() => {
@@ -84,8 +88,9 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
       board_write_auth: board?.board_write_auth || 0,
       category_id: board?.category_id || 0,
       board_order: board?.board_order || 0,
+      comments_enabled: board?.comments_enabled ?? true,
     }))
-  }, [board])
+  }, [board, isOpen])
 
   const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
     setBoardData(prevData => ({
@@ -117,6 +122,7 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
           board_read_auth: boardData?.board_read_auth,
           board_write_auth: boardData?.board_write_auth,
           category_id: boardData?.category_id,
+          comments_enabled: boardData.comments_enabled,
         }),
       })
 
@@ -150,7 +156,7 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
                   <Input
                     value={boardData.board_name}
                     onChange={handleNameChange}
-                    label="대분류 이름"
+                    label="게시판 이름"
                     crossOrigin={undefined}
                   />
                 </ContentBoxCellContent>
@@ -194,6 +200,8 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
                 </ContentBoxCellContent>
               </ContentBoxCellContentWrapper>
 
+              <CommentSetting enabled={boardData.comments_enabled}
+                onChange={comments_enabled => setBoardData(prev => ({ ...prev, comments_enabled }))} />
               <ContentBoxCellContentWrapper>
                 <ContentBoxCellContentTitle>대분류</ContentBoxCellContentTitle>
                 <ContentBoxCellContent>
