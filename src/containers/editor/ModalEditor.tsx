@@ -10,7 +10,7 @@ import AWS from 'aws-sdk'
 import { formatSeoulDate } from '@/utils/date'
 import { ClockIcon } from '@heroicons/react/24/outline'
 import styles from '@/containers/admin/site-settings/SiteSettingsLayout.module.css'
-import { formField, SaveFooter, type SaveFeedback } from '@/containers/admin/site-settings/SettingsControls'
+import { formField, settingsForm, SaveFooter, type SaveFeedback } from '@/containers/admin/site-settings/SettingsControls'
 
 export type PopupNotice = {
   modal_contents: string
@@ -177,7 +177,7 @@ const ModalEditor = ({ modal }: { modal: PopupNotice | null }) => {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl border border-[#e4e9f2] bg-white shadow-sm">
+    <form onSubmit={handleSubmit} className={settingsForm}>
       <fieldset disabled={busy} className={`${styles.panelInset} grid min-w-0 gap-5 px-4 py-5`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isLive ? 'bg-[#ecfdf5] text-[#065f46]' : 'bg-[#f1f5f9] text-[#475569]'}`}>

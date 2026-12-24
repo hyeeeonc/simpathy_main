@@ -14,9 +14,8 @@ import {
   type ImageDevice, type LandingImageManifest, type LandingImageSlot,
 } from '@/services/landingImageSpecs'
 import styles from './SiteSettingsLayout.module.css'
-import { formField, SaveFooter, type SaveFeedback } from './SettingsControls'
+import { formField, settingsForm, SaveFooter, type SaveFeedback } from './SettingsControls'
 
-const card = 'min-w-0 rounded-2xl border border-[#e4e9f2] bg-white shadow-sm'
 const neutralButton = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#475569] transition hover:border-[#c9d6f3] hover:text-[#283e6b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6985b9] disabled:cursor-not-allowed disabled:opacity-35'
 
 async function save<T>(url: string, body: BodyInit, headers?: HeadersInit): Promise<T> {
@@ -130,7 +129,7 @@ function LandingImageForm({ slot, images }: { slot: LandingImageSlot; images: La
   }
 
   return (
-    <form onSubmit={submit} className={card}>
+    <form onSubmit={submit} className={settingsForm}>
       <h3 className={`${styles.panelInset} px-4 pt-4 text-base font-bold text-[#17253f]`}>{spec.label}</h3>
       <fieldset disabled={busy} className={`${styles.panelInset} ${styles.imageGrid} grid min-w-0 gap-2.5 px-4 py-3.5`}>
         {imageDevices.map(device => (
@@ -180,7 +179,7 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
   }
 
   return (
-    <form onSubmit={submit} className={card}>
+    <form onSubmit={submit} className={settingsForm}>
       <fieldset disabled={busy} className={`${styles.panelInset} grid min-w-0 gap-5 px-4 pb-5 pt-4`}>
         <div>
           <h3 className="mb-2.5 text-base font-bold text-[#17253f]">안내문</h3>
@@ -295,7 +294,7 @@ export function QnaTypesPanel({ types }: { types: string[] }) {
   }
 
   return (
-    <form onSubmit={submit} className={card}>
+    <form onSubmit={submit} className={settingsForm}>
       <fieldset disabled={busy} className={`${styles.panelInset} min-w-0 space-y-3 px-4 pb-4 pt-4`}>
         <ul className="grid gap-2">
           {items.map((item, index) => (

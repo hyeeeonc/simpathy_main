@@ -1,9 +1,10 @@
+import { Button } from '@material-tailwind/react'
 import { CheckCircleIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline'
 import styles from './SiteSettingsLayout.module.css'
 
-export const primaryButton = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#283e6b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d2e51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#415b91] disabled:cursor-not-allowed disabled:opacity-50'
+export const settingsForm = 'min-w-0 rounded-[10px] border-2 border-[#f5f5f5] bg-white shadow-sm'
 
-export const formField = 'block w-full min-w-0 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 text-sm leading-6 text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#7892c7] focus:outline-none focus:ring-2 focus:ring-[#e0e8f9] disabled:bg-[#f8fafc]'
+export const formField = 'block w-full min-w-0 rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-2.5 text-sm leading-6 text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#7892c7] focus:outline-none focus:ring-2 focus:ring-[#e0e8f9] disabled:bg-[#f8fafc]'
 
 export type SaveFeedback = { message: string; error?: boolean } | null
 
@@ -25,7 +26,7 @@ export function SaveFooter({
       >
         {feedback && <><Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />{feedback.message}</>}
       </div>
-      <button type="submit" className={primaryButton} disabled={busy}>{busy ? '저장 중…' : label}</button>
+      <Button type="submit" variant="outlined" disabled={busy}>{busy ? '저장 중…' : label}</Button>
     </div>
   )
 }

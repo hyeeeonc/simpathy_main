@@ -1,12 +1,13 @@
 'use client'
 
+import { Button, Input } from '@material-tailwind/react'
+import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxCellTitle } from '@/components/ContentBox'
+
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { isFixedGrade, membershipLevels } from '@/services/gradeLabels'
 
 type Grade = { grade_id: number; grade_name: string; grade_level: number }
-
-const action = 'rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-50'
 
 export default function GradeSettings({ grades }: { grades: Grade[] }) {
   const router = useRouter()
@@ -54,46 +55,52 @@ export default function GradeSettings({ grades }: { grades: Grade[] }) {
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm">일반 게시판은 설정된 등급과 그 위 등급에 권한을 줍니다. 운영자와 조교의 위치는 고정입니다.</p>
-      <p className="text-sm" role="status">{status}</p>
-      <ol className="space-y-2">
-        {grades.map((grade, index) => {
-          const id = grade.grade_id
-          const fixed = isFixedGrade(id)
-          const previous = grades[index - 1]
-          const next = grades[index + 1]
-          return (
-            <li key={id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
-              <span>
-                <strong>{grade.grade_name}</strong>
-                {fixed ? ' · 고정' : ` · 수강 기준 ${membershipLevels.find(option => option.id === grade.grade_level)?.name ?? ''}`}
-              </span>
-              {!fixed && (
-                <div className="flex flex-wrap gap-2">
-                  <button className={action} disabled={busy || !previous || isFixedGrade(previous.grade_id)} onClick={() => move(grade, previous)} aria-label={`${grade.grade_name} 위로`}>위로</button>
-                  <button className={action} disabled={busy || !next || isFixedGrade(next.grade_id)} onClick={() => move(grade, next)} aria-label={`${grade.grade_name} 아래로`}>아래로</button>
-                  <button className={action} disabled={busy} onClick={() => remove(grade)} aria-label={`${grade.grade_name} 삭제`}>삭제</button>
+    <ContentBoxCellContainer>
+      <ContentBoxCellTitle>등급 순서</ContentBoxCellTitle>
+      <ContentBoxCellContentContainer>
+        <p className="mb-4 text-sm text-gray-700">일반 게시판은 설정된 등급과 그 위 등급에 권한을 줍니다. 운영자와 조교의 위치는 고정입니다.</p>
+        {status && <p className="mb-3 text-sm" role="status">{status}</p>}
+        <ol className="divide-y divide-gray-200 border-y border-gray-300">
+          {grades.map((grade, index) => {
+            const id = grade.grade_id
+            const fixed = isFixedGrade(id)
+            const previous = grades[index - 1]
+            const next = grades[index + 1]
+            return (
+              <li key={id} className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 py-3 mob:px-4">
+                <div className="min-w-0 break-words">
+                  <strong>{grade.grade_name}</strong>
+                  <span className="ml-2 text-sm text-gray-600">
+                    {fixed ? '고정' : membershipLevels.find(option => option.id === grade.grade_level)?.name}
+                  </span>
                 </div>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-      <form onSubmit={add} className="flex flex-wrap items-end gap-3 rounded border p-4">
-        <label className="grid gap-1 text-sm">
-          새 등급 이름
-          <input value={name} onChange={event => setName(event.target.value)} className={action} required maxLength={50} disabled={busy} />
-        </label>
-        <label className="grid gap-1 text-sm">
-          수강 기준
-          <select value={level} onChange={event => setLevel(Number(event.target.value))} className={action} disabled={busy}>
-            {membershipLevels.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-          </select>
-        </label>
-        <button className={action} disabled={busy || !name.trim()}>등급 추가</button>
-        <p className="w-full text-sm">수강 기준에 따라 질문 게시판의 접근 권한이 달라집니다.</p>
-      </form>
-    </div>
+                {!fixed && (
+                  <div className="ml-auto flex items-center gap-2">
+                    <Button variant="text" size="sm" disabled={busy || !previous || isFixedGrade(previous.grade_id)} onClick={() => move(grade, previous)} aria-label={`${grade.grade_name} 위로`}>위로</Button>
+                    <Button variant="text" size="sm" disabled={busy || !next || isFixedGrade(next.grade_id)} onClick={() => move(grade, next)} aria-label={`${grade.grade_name} 아래로`}>아래로</Button>
+                    <Button variant="outlined" size="sm" disabled={busy} onClick={() => remove(grade)} aria-label={`${grade.grade_name} 삭제`}>삭제</Button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+        <h2 className="mb-4 mt-10 font-bold">새 등급 등록</h2>
+        <form onSubmit={add} className="flex flex-wrap items-center justify-end gap-3">
+          <div className="min-w-0 flex-auto basis-60">
+            <Input label="새 등급 이름" value={name} onChange={event => setName(event.target.value)}
+              required maxLength={50} disabled={busy} crossOrigin={undefined} />
+          </div>
+          <label className="flex flex-auto basis-60 items-center justify-between gap-2 text-sm">
+            <span className="whitespace-nowrap font-bold text-[#797b84]">수강 기준</span>
+            <select value={level} onChange={event => setLevel(Number(event.target.value))} className="h-10 min-w-0" disabled={busy}>
+              {membershipLevels.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+          </label>
+          <Button variant="outlined" type="submit" disabled={busy || !name.trim()}>등급 추가</Button>
+        </form>
+        <p className="mt-3 text-sm text-gray-600">수강 기준에 따라 질문 게시판의 접근 권한이 달라집니다.</p>
+      </ContentBoxCellContentContainer>
+    </ContentBoxCellContainer>
   )
 }

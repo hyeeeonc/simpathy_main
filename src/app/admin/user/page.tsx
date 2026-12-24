@@ -1,7 +1,5 @@
-import React from 'react'
-import prisma from '@/libs/prisma'
+import AdminPageLayout from '@/containers/admin/AdminPageLayout'
 import getCurrentUser from '@/services/getCurrentUser'
-import AdminManage from '@/containers/admin/manage/AdminManage'
 import AdminUser from '@/containers/admin/user/AdminUser'
 
 async function AdminUserPage() {
@@ -9,14 +7,9 @@ async function AdminUserPage() {
 
   if (currentUser && currentUser.grade_id <= 2) {
     return (
-      <>
-        <div className="w-full  mt-20">
-          <div className="text-sky-800 text-3xl font-bold mb-10 ">
-            유저 관리
-          </div>
-          <AdminUser />
-        </div>
-      </>
+      <AdminPageLayout title="유저 관리">
+        <AdminUser />
+      </AdminPageLayout>
     )
   } else return <div>접근 권한이 없습니다</div>
 }

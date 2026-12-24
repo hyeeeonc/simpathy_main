@@ -1,10 +1,11 @@
 'use client'
 
+import { Button, Input } from '@material-tailwind/react'
+import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxCellTitle } from '@/components/ContentBox'
+
 import type { Branch } from '@/types/branch'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
-
-const action = 'rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-50'
 
 function BranchForm({ branch, onDone }: { branch?: Branch; onDone: (message: string) => void }) {
   const [name, setName] = useState(branch?.branch_name ?? '')
@@ -45,21 +46,18 @@ function BranchForm({ branch, onDone }: { branch?: Branch; onDone: (message: str
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-      <label className="grid min-w-0 gap-1 text-sm">
-        {branch ? `${branch.branch_name} 지점 이름` : '새 지점 이름'}
-        <input
-          className="min-w-0 rounded border border-gray-300 px-3 py-2"
-          value={name}
-          disabled={busy}
-          maxLength={50}
-          required
-          onChange={event => setName(event.target.value)}
-        />
-      </label>
-      <button className={action} disabled={busy || !name.trim()}>{branch ? '이름 저장' : '지점 추가'}</button>
-      {branch && <button type="button" className={action} disabled={busy} onClick={remove}>삭제</button>}
-      <span className="w-full text-sm" role="status">{status}</span>
+    <form onSubmit={submit} className="flex flex-wrap items-center justify-end gap-3 py-4 mob:px-4">
+      <div className="min-w-0 flex-auto basis-60">
+        <Input label={branch ? '지점 이름' : '새 지점 이름'}
+          aria-label={branch ? `${branch.branch_name} 지점 이름` : '새 지점 이름'}
+          value={name} disabled={busy} maxLength={50} required crossOrigin={undefined}
+          onChange={event => setName(event.target.value)} />
+      </div>
+      <div className="flex items-center gap-2">
+        <Button type="submit" variant="outlined" disabled={busy || !name.trim()}>{branch ? '이름 저장' : '지점 추가'}</Button>
+        {branch && <Button type="button" variant="outlined" disabled={busy} onClick={remove}>삭제</Button>}
+      </div>
+      {status && <span className="w-full text-sm" role="status">{status}</span>}
     </form>
   )
 }
@@ -74,19 +72,19 @@ export default function AdminBranch({ branches }: { branches: Branch[] }) {
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm">회원이나 상담 기록이 연결된 지점은 삭제할 수 없습니다.</p>
-      <p className="text-sm" role="status">{status}</p>
-      <div className="space-y-3">
-        {branches.map(branch => (
-          <div key={`${branch.branch_id}:${branch.branch_name}`} className="rounded border p-4">
-            <BranchForm branch={branch} onDone={refresh} />
-          </div>
-        ))}
-      </div>
-      <div className="rounded border p-4">
+    <ContentBoxCellContainer>
+      <ContentBoxCellTitle>지점 편집</ContentBoxCellTitle>
+      <ContentBoxCellContentContainer>
+        <p className="mb-4 text-sm text-gray-700">회원이나 상담 기록이 연결된 지점은 삭제할 수 없습니다.</p>
+        {status && <p className="mb-3 text-sm" role="status">{status}</p>}
+        <div className="divide-y divide-gray-200 border-y border-gray-300">
+          {branches.map(branch => (
+            <BranchForm key={`${branch.branch_id}:${branch.branch_name}`} branch={branch} onDone={refresh} />
+          ))}
+        </div>
+        <h2 className="mt-10 font-bold">새 지점 등록</h2>
         <BranchForm onDone={refresh} />
-      </div>
-    </div>
+      </ContentBoxCellContentContainer>
+    </ContentBoxCellContainer>
   )
 }

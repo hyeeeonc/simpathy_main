@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@material-tailwind/react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -35,14 +36,14 @@ export default function ArchiveQuestionsButton({ count }: { count: number }) {
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
-      <button
+      <Button
         type="button"
-        className="rounded border border-gray-700 px-4 py-2 text-sm font-medium disabled:opacity-50"
+        variant="outlined"
         disabled={busy || count === 0}
         onClick={archive}
       >
         {busy ? '보관 중' : `현재 질문 전체 보관 (${count.toLocaleString('ko-KR')}건)`}
-      </button>
+      </Button>
       <span role="status">{status}</span>
     </div>
   )

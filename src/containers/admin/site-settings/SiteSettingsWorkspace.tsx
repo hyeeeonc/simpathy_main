@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import AdminPageLayout from '@/containers/admin/AdminPageLayout'
+import { ContentBoxCellContainer, ContentBoxCellTitle } from '@/components/ContentBox'
 import dynamic from 'next/dynamic'
 import { useState, type KeyboardEvent } from 'react'
 import {
@@ -80,70 +82,67 @@ export default function SiteSettingsWorkspace({
   }
 
   return (
-    <main className={`${styles.workspace} -mx-2 my-7 rounded-[26px] border border-[#e4e9f2] bg-[#f5f7fb] px-3 pb-4 pt-3 text-[#0f172a]`}>
-      <header className={`${styles.header} mb-4 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#e4e9f2] bg-white px-4 py-5`}>
-        <div>
-          <Link href="/mypage" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#283e6b] hover:underline">
-            <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
-            마이페이지
-          </Link>
-          <h1 className={`${styles.title} mt-2.5 text-3xl font-bold tracking-tight text-[#17253f]`}>사이트 설정</h1>
-        </div>
-        <Link href="/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#dce3f1] bg-white/80 px-3 py-2 text-sm font-medium text-[#283e6b] transition hover:bg-white">
-          홈 열기
-          <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-4 w-4" />
+    <AdminPageLayout title="사이트 설정" actions={
+      <div className="flex flex-wrap items-center gap-5 text-sm font-medium text-gray-700">
+        <Link href="/mypage" className="inline-flex items-center gap-1 hover:underline">
+          <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" /> 마이페이지
         </Link>
-      </header>
-
-      <div className={`${styles.layout} grid min-w-0 gap-4`}>
-        <div
-          role="tablist"
-          aria-label="사이트 설정 항목"
-          className={`${styles.tabs} min-w-0 gap-1 rounded-2xl border border-[#e4e9f2] bg-white p-1.5 shadow-sm`}
-        >
-          {sections.map(({ id, title, Icon }, index) => {
-            const selected = active === id
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`settings-tab-${id}`}
-                aria-controls={`settings-panel-${id}`}
-                aria-selected={selected}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => select(id)}
-                onKeyDown={event => navigateTabs(event, index)}
-                className={`${styles.tab} inline-flex shrink-0 items-center whitespace-nowrap rounded-xl font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6985b9] ${selected ? 'bg-[#eaf0fc] text-[#283e6b]' : 'text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]'}`}
-              >
-                <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-                {title}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="min-w-0">
-          {sections.map(({ id, title, description }) => (
-            <section
-              key={id}
-              role="tabpanel"
-              id={`settings-panel-${id}`}
-              aria-labelledby={`settings-tab-${id}`}
-              hidden={active !== id}
-            >
-              <div className="mb-4 px-1 py-0.5">
-                <h2 className={`${styles.sectionTitle} text-xl font-bold tracking-tight text-[#17253f]`}>{title}</h2>
-                <p className="mt-1 text-sm leading-6 text-[#475569]">{description}</p>
-              </div>
-              {id === 'images' && <LandingImagesPanel images={images} />}
-              {id === 'popup' && openedPopup && <ModalEditor modal={popup} />}
-              {id === 'content' && <SiteContentPanel initialContent={content} />}
-              {id === 'questions' && <QnaTypesPanel types={qnaTypes} />}
-            </section>
-          ))}
-        </div>
+        <Link href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline">
+          홈 열기 <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-4 w-4" />
+        </Link>
       </div>
-    </main>
+    }>
+      <ContentBoxCellContainer>
+        <div className={`${styles.layout} grid min-w-0 gap-4`}>
+          <div
+            role="tablist"
+            aria-label="사이트 설정 항목"
+            className={`${styles.tabs} min-w-0 gap-1 border-y border-gray-200 py-2`}
+          >
+            {sections.map(({ id, title, Icon }, index) => {
+              const selected = active === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`settings-tab-${id}`}
+                  aria-controls={`settings-panel-${id}`}
+                  aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => select(id)}
+                  onKeyDown={event => navigateTabs(event, index)}
+                  className={`${styles.tab} inline-flex shrink-0 items-center whitespace-nowrap rounded-lg font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6985b9] ${selected ? 'bg-gray-100 text-black' : 'text-[#797b84] hover:bg-gray-50 hover:text-black'}`}
+                >
+                  <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                  {title}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="min-w-0">
+            {sections.map(({ id, title, description }) => (
+              <section
+                key={id}
+                role="tabpanel"
+                id={`settings-panel-${id}`}
+                aria-labelledby={`settings-tab-${id}`}
+                hidden={active !== id}
+              >
+                <div className="mb-4 px-1 py-0.5">
+                  <ContentBoxCellTitle>{title}</ContentBoxCellTitle>
+                  <p className="mt-1 text-sm leading-6 text-[#475569]">{description}</p>
+                </div>
+                {id === 'images' && <LandingImagesPanel images={images} />}
+                {id === 'popup' && openedPopup && <ModalEditor modal={popup} />}
+                {id === 'content' && <SiteContentPanel initialContent={content} />}
+                {id === 'questions' && <QnaTypesPanel types={qnaTypes} />}
+              </section>
+            ))}
+          </div>
+        </div>
+      </ContentBoxCellContainer>
+    </AdminPageLayout>
   )
 }
