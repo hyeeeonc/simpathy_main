@@ -2,7 +2,6 @@
 
 import styled from 'styled-components'
 import Link from 'next/link'
-import { useMediaQuery } from 'react-responsive'
 
 const BoardTableContainer = styled.table`
   width: 100%;
@@ -137,18 +136,9 @@ const BoardTable = ({
   isAdmin?: boolean
   posts: any[]
 }) => {
-  const isDesktop: boolean = useMediaQuery({
-    query: '(min-width:768px)',
-  })
-  const isMobile: boolean = useMediaQuery({
-    query: '(max-width:767px)',
-  })
-
   return (
     <>
-      {isDesktop && (
-        <>
-          <BoardTableContainer>
+      <BoardTableContainer className="hidden mob:table">
             <BoardTableHeader>
               <tr>
                 <BoardTableHead style={{ width: '5%' }}>번호</BoardTableHead>
@@ -192,7 +182,7 @@ const BoardTable = ({
                     ) : (
                       <BoardTableWriter>
                         <Link
-                          href={`/board?search=${post?.user_id}&searchType=writer`}
+                          href={`/board?search=${encodeURIComponent(post.user_id)}&searchType=writer`}
                         >
                           {post?.user_id}
                         </Link>
@@ -204,13 +194,10 @@ const BoardTable = ({
                 </tr>
               ))}
             </tbody>
-          </BoardTableContainer>
-        </>
-      )}
-      {isMobile && (
-        <BoardTableMobileContainer>
+      </BoardTableContainer>
+      <BoardTableMobileContainer className="mob:hidden">
           {posts.map((post: any, index: number) => (
-            <Link href={
+            <Link key={post.post_id} href={
                 isAdmin
                   ? `/admin/notice/${post?.post_id}`
                   : `/board/${post?.board_id}/${post?.post_id}`
@@ -249,8 +236,7 @@ const BoardTable = ({
               </BoardTableMobileItemContainer>
             </Link>
           ))}
-        </BoardTableMobileContainer>
-      )}
+      </BoardTableMobileContainer>
     </>
   )
 }

@@ -454,7 +454,7 @@ const EditorComponent = ({
             {boards.map(board => (
               <button key={board.board_id} type="button" aria-pressed={selectedBoard === board.board_id}
                 disabled={offButton}
-                className={`rounded-lg border px-4 py-3 text-sm font-bold ${selectedBoard === board.board_id ? 'border-sky-800 bg-sky-50 text-sky-900' : 'border-gray-300 text-gray-600'}`}
+                className={`rounded-lg border px-4 py-3 text-sm font-bold ${selectedBoard === board.board_id ? 'border-[#144a70] bg-[#eaf4fb] text-[#12344d]' : 'border-gray-300 text-gray-600'}`}
                 onClick={() => {
                   drafts.current.set(selectedBoard, contents)
                   setSelectedBoard(board.board_id)

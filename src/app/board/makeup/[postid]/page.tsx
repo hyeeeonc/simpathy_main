@@ -30,10 +30,10 @@ export default async function MakeupDetail({ params }: { params: { postid: strin
   const canEdit = own && !post.makeup_confirmed && writable.some(board => board.board_id === post.board_id)
   return (
     <article className="my-12 w-full">
-      <Link className="text-sm font-semibold text-sky-800" href="/board/makeup">← 보강 신청 목록</Link>
+      <Link className="text-sm font-semibold text-[#144a70]" href="/board/makeup">← 보강 신청 목록</Link>
       <header className="mb-5 mt-6 border-b border-gray-200 pb-5">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-bold text-sky-800">{video ? '복습 영상' : '타 지점'}</span>
+          <span className="text-sm font-bold text-[#144a70]">{video ? '복습 영상' : '타 지점'}</span>
           <RequestStatus confirmed={post.makeup_confirmed} />
         </div>
         <h1 className="my-3 break-words text-2xl font-bold">{post.post_title}</h1>

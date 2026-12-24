@@ -28,7 +28,7 @@ export default function ConfirmRequest({ postId }: { postId: number }) {
   return (
     <div>
       <button type="button" disabled={saving} onClick={confirmRequest}
-        className="rounded-lg bg-sky-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-900 disabled:opacity-60">
+        className="rounded-lg bg-[#144a70] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#103956] disabled:opacity-60">
         {saving ? '저장 중' : '확인 완료'}
       </button>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
