@@ -65,7 +65,10 @@ const PostUpdatePage = async (props: any) => {
   let boardId = 0
   if (board_type === 0) {
     boardId = currentPost.board_id
-    if (!userBoards.some(board => board.board_id === boardId)) return <div>수정 권한이 없습니다.</div>
+    const selected = userBoards.find(board => board.board_id === boardId)
+    if (!selected || currentPost.makeup_confirmed || (selected.makeup_type && !permissions.allows(selected.board_read_auth))) {
+      return <div>수정 권한이 없습니다.</div>
+    }
   }
 
   return (
@@ -75,7 +78,7 @@ const PostUpdatePage = async (props: any) => {
         qnaTypes={qnaTypes}
         qnaNotice={content.notices.qna}
         board_id={boardId}
-        boards={userBoards}
+        boards={userBoards.filter(board => !board.makeup_type || board.board_id === boardId)}
         post={currentPost}
         board_type={board_type}
       />

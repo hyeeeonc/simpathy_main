@@ -8,12 +8,17 @@ export async function POST(request: Request) {
   if ((await getMembershipLevel(currentUser.grade_id)) >= 6) return new Response(null, { status: 403 })
 
   const { board_id, post_title, post_contents } = await request.json()
+  if (!Number.isSafeInteger(board_id) || board_id < 1 || typeof post_title !== 'string' ||
+      !post_title.trim() || post_title.length > 100 || typeof post_contents !== 'string' || !post_contents.trim()) {
+    return new Response(null, { status: 400 })
+  }
   const board = await prisma.board.findUnique({
     where: { board_id },
-    select: { board_write_auth: true },
+    select: { board_write_auth: true, board_read_auth: true, makeup_type: true },
   })
   if (!board) return new Response(null, { status: 404 })
-  if (!(await getBoardPermissions(currentUser.grade_id)).allows(board.board_write_auth)) {
+  const permissions = await getBoardPermissions(currentUser.grade_id)
+  if (!permissions.allows(board.board_write_auth) || (board.makeup_type && !permissions.allows(board.board_read_auth))) {
     return new Response(null, { status: 403 })
   }
 

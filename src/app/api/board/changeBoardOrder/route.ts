@@ -5,7 +5,7 @@ export async function PUT(request: Request) {
 
   try {
     const beforeBoard = await prisma.board.findUnique({
-      where: { board_id, makeup_type: null },
+      where: { board_id, AND: { makeup_type: null } },
     })
 
     if (!beforeBoard) {
@@ -29,7 +29,7 @@ export async function PUT(request: Request) {
     // 트랜잭션 시작
     await prisma.$transaction([
       prisma.board.update({
-        where: { board_id, makeup_type: null },
+        where: { board_id, AND: { makeup_type: null } },
         data: { board_order: { set: targetBoard.board_order } },
       }),
       prisma.board.update({

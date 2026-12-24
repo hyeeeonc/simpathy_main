@@ -27,27 +27,24 @@ const Editor = async (props: any) => {
     getQnaTypes(),
   ])
 
-  const boardParamHandler = () => {
-    const board = props.searchParams.board_id
-    if (!/^\d+$/.test(board) || board === undefined || board === null) return 0
-    else if (Number(board) < 1) return 0
-
-    const boardExists = userBoards.some(
-      userBoard => userBoard.board_id === Number(board),
-    )
-    if (!boardExists) return 0
-    return Number(board)
-  }
-
+  const requestedId = Number(props.searchParams.board_id)
+  const selected = userBoards.find(board => board.board_id === requestedId)
+  if (requestedId > 0 && !selected) return <div>작성 권한이 없습니다.</div>
+  const makeup = Boolean(selected?.makeup_type)
+  const boards = userBoards.filter(board => makeup
+    ? board.makeup_type && permissions.allows(board.board_read_auth)
+    : !board.makeup_type)
+  if (selected && !boards.includes(selected)) return <div>신청 권한이 없습니다.</div>
 
   return (
     <div>
-      <div className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</div>
+      <h1 className="mb-8 mt-16 text-3xl font-bold">{makeup ? '보강 신청' : '글 쓰기'}</h1>
       <EditorComponent
+        key={selected?.board_id ?? 0}
         qnaTypes={qnaTypes}
         notices={content.notices}
-        board_id={boardParamHandler()}
-        boards={userBoards}
+        board_id={selected?.board_id ?? 0}
+        boards={boards}
       />
     </div>
   )
