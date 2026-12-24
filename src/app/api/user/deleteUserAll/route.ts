@@ -31,11 +31,6 @@ export async function DELETE(request: Request) {
   try {
     await prisma.$transaction(async tx => {
       // 외래키 값들을 "(알 수 없음)"으로 업데이트
-      await tx.attend.updateMany({
-        where: { user_id: { in: user_ids } },
-        data: { user_id: '(알 수 없음)' },
-      })
-
       await tx.consulting.updateMany({
         where: { user_id: { in: user_ids } },
         data: { user_id: '(알 수 없음)' },

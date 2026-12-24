@@ -8,5 +8,3 @@ UPDATE `grade` SET `grade_order` = `grade_id`, `grade_level` = LEAST(`grade_id`,
 INSERT INTO `site_setting` (`setting_key`, `value`)
 SELECT 'last-grade-id', CAST(GREATEST(COALESCE(MAX(`grade_id`), 0), 6) AS JSON)
 FROM `grade`;
-
-ALTER TABLE `attend_snapshot` ADD INDEX `attend_snapshot_grade_id_idx` (`grade_id`);

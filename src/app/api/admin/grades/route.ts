@@ -112,9 +112,6 @@ export async function DELETE(request: Request) {
       })
       if (board) return reply(`‘${board.board_name}’의 읽기 또는 쓰기 기준에 이 등급이 사용됩니다.`, 409)
 
-      const history = await tx.attend_snapshot.findFirst({ where: { grade_id }, select: { id: true } })
-      if (history) return reply('이 등급이 연결된 출석 기록을 보존합니다.', 409)
-
       await tx.grade.delete({ where: { grade_id } })
       return reply('등급을 삭제했습니다.')
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
