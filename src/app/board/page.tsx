@@ -59,7 +59,7 @@ const BoardPage = async (props: any) => {
           </div>
         )}
         {posts.length !== 0 && (
-          <BoardTable posts={formattedPosts} board_id={0} />
+          <BoardTable posts={formattedPosts} />
         )}
         <BoardPagination page={page} totalPage={totalPage} />
       </div>
