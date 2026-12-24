@@ -92,7 +92,7 @@ export default function GradeSettings({ grades }: { grades: Grade[] }) {
           </select>
         </label>
         <button className={action} disabled={busy || !name.trim()}>등급 추가</button>
-        <p className="w-full text-sm">수강 기준으로 질문, 지점별 게시판, 출석 기능의 기존 접근 규칙을 적용합니다.</p>
+        <p className="w-full text-sm">수강 기준에 따라 질문 게시판과 지점별 게시판의 접근 권한이 달라집니다.</p>
       </form>
     </div>
   )
