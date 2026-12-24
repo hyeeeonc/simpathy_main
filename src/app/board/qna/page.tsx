@@ -1,3 +1,4 @@
+import BoardPageLayout from '@/containers/board/BoardPageLayout'
 import { getMembershipLevel } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaFilterTypes } from '@/services/board/qnaTypes'
@@ -112,28 +113,15 @@ const BoardPage = async (props: any) => {
   }))
 
   return (
-    <>
-      <div className="w-full mt-20">
-        <div className="text-sky-800 text-3xl font-bold mb-[100px]">
-          질문게시판
-        </div>
-        {/* {posts.length === 0 && (
-          <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-            등록된 게시글이 없습니다.
-          </div>
-        )} */}
-
-        <>
-          <QnaBoardTable qnaTypes={await getQnaFilterTypes(activeQuestionWhere)}
-            isAdmin={false}
-            isUser={false}
-            posts={formattedPosts}
-            currentUser={user}
-          />
-          <BoardPagination page={page} totalPage={totalPage} />
-        </>
-      </div>
-    </>
+    <BoardPageLayout title="질문게시판">
+      <QnaBoardTable qnaTypes={await getQnaFilterTypes(activeQuestionWhere)}
+        isAdmin={false}
+        isUser={false}
+        posts={formattedPosts}
+        currentUser={user}
+      />
+      <BoardPagination page={page} totalPage={totalPage} />
+    </BoardPageLayout>
   )
 }
 

@@ -1,3 +1,4 @@
+import BoardPageLayout from '@/containers/board/BoardPageLayout'
 import { notFound, redirect } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
 import { formatSeoulDate } from '@/utils/date'
@@ -50,25 +51,20 @@ const BoardPage = async (props: any) => {
   }))
 
   return (
-    <>
-      <div className="w-full mt-20">
-        <div className="text-sky-800 text-3xl font-bold mb-[100px]">
-          {currentBoard.board_name}
+    <BoardPageLayout title={currentBoard.board_name}>
+      {canWrite && (
+        <BoardWriteButton board_id={board_id} />
+      )}
+      {posts.length === 0 && (
+        <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
+          등록된 게시글이 없습니다.
         </div>
-        {canWrite && (
-          <BoardWriteButton board_id={board_id} />
-        )}
-        {posts.length === 0 && (
-          <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-            등록된 게시글이 없습니다.
-          </div>
-        )}
-        {posts.length !== 0 && (
-          <BoardTable posts={formattedPosts} />
-        )}
-        <BoardPagination page={page} totalPage={totalPage} />
-      </div>
-    </>
+      )}
+      {posts.length !== 0 && (
+        <BoardTable posts={formattedPosts} />
+      )}
+      <BoardPagination page={page} totalPage={totalPage} />
+    </BoardPageLayout>
   )
 }
 

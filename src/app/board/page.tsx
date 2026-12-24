@@ -1,3 +1,4 @@
+import BoardPageLayout from '@/containers/board/BoardPageLayout'
 import { formatSeoulDate } from '@/utils/date'
 import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardTable from '@/containers/board/BoardTable'
@@ -27,22 +28,17 @@ const BoardPage = async (props: any) => {
   }))
 
   return (
-    <>
-      <div className="w-full mt-20">
-        <div className="text-sky-800 text-3xl font-bold mb-[100px]">
-          전체 게시글
+    <BoardPageLayout title="전체 게시글">
+      {posts.length === 0 && (
+        <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
+          등록된 게시글이 없습니다.
         </div>
-        {posts.length === 0 && (
-          <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-            등록된 게시글이 없습니다.
-          </div>
-        )}
-        {posts.length !== 0 && (
-          <BoardTable posts={formattedPosts} />
-        )}
-        <BoardPagination page={page} totalPage={totalPage} />
-      </div>
-    </>
+      )}
+      {posts.length !== 0 && (
+        <BoardTable posts={formattedPosts} />
+      )}
+      <BoardPagination page={page} totalPage={totalPage} />
+    </BoardPageLayout>
   )
 }
 
