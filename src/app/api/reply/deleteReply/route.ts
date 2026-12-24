@@ -16,7 +16,7 @@ export async function DELETE(request: Request) {
       ...(user.grade_id === 1 ? {} : { user_id: user.user_id }),
       post: {
         user_id: { not: '(알 수 없음)' },
-        board: { comments_enabled: true, ...permissions.where('board_read_auth') },
+        board: { makeup_type: null, comments_enabled: true, ...permissions.where('board_read_auth') },
       },
     },
   })

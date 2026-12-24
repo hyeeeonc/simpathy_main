@@ -1,3 +1,4 @@
+import { activePosts } from '@/services/board/pagination'
 import { getBoardPermissions } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import type { Prisma } from '@prisma/client'
@@ -13,7 +14,7 @@ export async function GET() {
   const where: Prisma.notificationWhereInput = {
     recipient_id: user.user_id,
     OR: [
-      { post: { board: permissions.where('board_read_auth') } },
+      { post: activePosts(permissions) },
       ...(permissions.membershipLevel < 6 ? [{ qnapost: activeQuestionWhere }] : []),
     ],
   }

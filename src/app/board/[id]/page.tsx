@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
 import { formatSeoulDate } from '@/utils/date'
 import { withReplyCounts } from '@/services/board/replyCounts'
@@ -25,6 +25,7 @@ const BoardPage = async (props: any) => {
     return <div>존재하지 않는 게시판입니다.</div>
   }
 
+  if (currentBoard.makeup_type) redirect('/board/makeup?type=' + currentBoard.makeup_type)
   const permissions = currentUser ? await getBoardPermissions(currentUser.grade_id) : null
   if (
     !currentUser ||
@@ -37,36 +38,10 @@ const BoardPage = async (props: any) => {
   const canWrite = permissions.allows(currentBoard.board_write_auth) &&
     permissions.membershipLevel < 6
 
-  const searchText = props.searchParams.search
-  const searchType = props.searchParams.searchType
-  let { posts, totalPost } = await getPaginatedPosts(
-    board_id,
-    page,
-    pageSize,
-    searchText,
-    searchType,
+  const { posts, totalPost } = await getPaginatedPosts(
+    board_id, page, pageSize, permissions, props.searchParams.search, props.searchParams.searchType,
   )
   const totalPage = Math.ceil(totalPost / pageSize)
-
-
-  if (page === 1) {
-    const noticePosts = await prisma.post.findMany({
-      where: { isNotice: true },
-      orderBy: {
-        post_upload_time: 'desc',
-      },
-    })
-
-    // 중복된 id 확인을 위해 Set 사용
-    const postIds = new Set(noticePosts.map(post => post.post_id))
-
-    // 중복된 id를 가지는 noticePosts 필터링
-    posts = posts.filter(post => !postIds.has(post.post_id))
-
-    // 중복된 id를 제거한 noticePosts를 posts 배열에 추가
-    posts.unshift(...noticePosts)
-  }
-
   const postsWithReplyCount = await withReplyCounts(posts, 'general')
 
   const formattedPosts = postsWithReplyCount.map(post => ({

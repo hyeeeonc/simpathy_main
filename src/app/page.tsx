@@ -2,19 +2,15 @@ import { formatSeoulDate } from '@/utils/date'
 import MainNoticeBoard from '@/containers/board/MainNoticeBoard'
 import LandingImage from '@/containers/landing/LandingMediaQuary'
 import LandingModal from '@/containers/landing/LandingModal'
-import prisma from '@/libs/prisma'
+import { getBoardPermissions } from '@/services/grades'
+import { getNotices } from '@/services/board/pagination'
 import getCurrentUser from '@/services/getCurrentUser'
 import { getLandingImages } from '@/services/landingImages'
 
 export default async function Home() {
-  const [currentUser, images, noticePosts] = await Promise.all([
-    getCurrentUser(),
-    getLandingImages(),
-    prisma.post.findMany({
-      where: { isNotice: true },
-      orderBy: { post_upload_time: 'desc' },
-    }),
-  ])
+  const [currentUser, images] = await Promise.all([getCurrentUser(), getLandingImages()])
+  const permissions = currentUser ? await getBoardPermissions(currentUser.grade_id) : null
+  const noticePosts = await getNotices(permissions)
 
   const formattedPosts = noticePosts.map(post => ({
     ...post,

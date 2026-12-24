@@ -1,50 +1,74 @@
 import prisma from '@/libs/prisma'
 import type { Prisma } from '@prisma/client'
+import type { getBoardPermissions } from '@/services/grades'
 
-function buildConditions(
-  boardId: number,
-  searchText: unknown,
-  searchType: unknown,
-): Prisma.postWhereInput {
-  if (searchType === 'fornotice') {
-    return { board_id: boardId, user_id: '(알 수 없음)' }
+type Permissions = Awaited<ReturnType<typeof getBoardPermissions>>
+
+const listFields = {
+  post_id: true, board_id: true, post_title: true,
+  user_id: true, post_upload_time: true, isNotice: true,
+} satisfies Prisma.postSelect
+
+export function activePosts(permissions: Permissions): Prisma.postWhereInput {
+  return {
+    user_id: { not: '(알 수 없음)' },
+    board: { makeup_type: null, ...permissions.where('board_read_auth') },
   }
+}
 
-  const where: Prisma.postWhereInput = {
-    NOT: { user_id: '(알 수 없음)' },
-    ...(boardId !== 0 && { board_id: boardId }),
-  }
-  if (typeof searchText !== 'string' || !searchText) return where
-
-  if (searchType === 'writer') {
-    where.user_id = { contains: searchText }
-  } else if (searchType === 'content') {
-    where.OR = [
-      { post_title: { contains: searchText } },
-      { post_contents: { contains: searchText } },
-    ]
-  }
-
-  return where
+export function getNotices(permissions: Permissions | null) {
+  return prisma.post.findMany({
+    where: {
+      ...(permissions ? activePosts(permissions) : {
+        user_id: { not: '(알 수 없음)' }, board: { makeup_type: null },
+      }),
+      isNotice: true,
+    },
+    select: listFields,
+    orderBy: { post_id: 'desc' },
+  })
 }
 
 export async function getPaginatedPosts(
   boardId: number,
   page: number,
   pageSize: number,
-  searchText: unknown,
+  permissions: Permissions,
+  search: unknown,
   searchType: unknown,
 ) {
-  const where = buildConditions(boardId, searchText, searchType)
+  // Only the admin archive calls getArchivedNotices. URL parameters cannot select it.
+  const where: Prisma.postWhereInput = {
+    AND: [
+      activePosts(permissions),
+      boardId ? { board_id: boardId } : {},
+      typeof search !== 'string' || !search ? {} :
+        searchType === 'writer' ? { user_id: { contains: search } } :
+        searchType === 'content' ? { OR: [
+          { post_title: { contains: search } }, { post_contents: { contains: search } },
+        ] } : {},
+    ],
+  }
+  const [rows, totalPost, notices] = await Promise.all([
+    prisma.post.findMany({
+      where, select: listFields, take: pageSize, skip: (page - 1) * pageSize,
+      orderBy: boardId === 13 ? { post_id: 'desc' } : [{ post_upload_time: 'desc' }, { post_id: 'desc' }],
+    }),
+    prisma.post.count({ where }),
+    page === 1 ? getNotices(permissions) : [],
+  ])
+  const pinned = new Set(notices.map(post => post.post_id))
+  return { posts: [...notices, ...rows.filter(post => !pinned.has(post.post_id))], totalPost }
+}
+
+export async function getArchivedNotices(page: number, pageSize: number) {
+  const where = { board_id: 13, user_id: '(알 수 없음)' }
   const [posts, totalPost] = await Promise.all([
     prisma.post.findMany({
-      where,
-      take: pageSize,
-      skip: (page - 1) * pageSize,
-      orderBy: [{ post_upload_time: 'desc' }, { post_id: 'desc' }],
+      where, select: listFields, take: pageSize, skip: (page - 1) * pageSize,
+      orderBy: { post_id: 'desc' },
     }),
     prisma.post.count({ where }),
   ])
-
   return { posts, totalPost }
 }

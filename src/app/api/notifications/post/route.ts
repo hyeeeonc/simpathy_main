@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   }
 
   const post = await prisma.post.findUnique({
-    where: { post_id: postId },
+    where: { post_id: postId, board: { makeup_type: null } },
     select: { user_id: true, board: { select: { board_read_auth: true } } },
   })
   if (!post) return new Response(null, { status: 404 })

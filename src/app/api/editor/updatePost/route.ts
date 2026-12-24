@@ -31,7 +31,7 @@ export async function PUT(request: Request) {
         board_id,
         post_title,
         post_contents,
-        post_upload_time: new Date(),
+        post_update_time: new Date(),
       },
     })
     return Response.json(post)

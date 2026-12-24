@@ -17,7 +17,7 @@ export async function writeReply(request: Request, nested = false) {
   try {
     const status = await prisma.$transaction(async tx => {
       const post = await tx.post.findUnique({
-        where: { post_id, user_id: { not: '(알 수 없음)' } },
+        where: { post_id, board: { makeup_type: null }, user_id: { not: '(알 수 없음)' } },
         select: { board: { select: { comments_enabled: true, board_read_auth: true } } },
       })
       if (!post) return 404

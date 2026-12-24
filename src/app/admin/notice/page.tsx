@@ -3,7 +3,7 @@ import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardTable from '@/containers/board/BoardTable'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
-import { getPaginatedPosts } from '@/services/board/pagination'
+import { getArchivedNotices } from '@/services/board/pagination'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getPageNumber } from '@/services/board/pageNumber'
 
@@ -29,15 +29,7 @@ const BoardPage = async (props: any) => {
     return <div>권한이 없습니다.</div>
   }
 
-  const searchText = "(알 수 없음)"
-  const searchType = "fornotice"
-  const { posts, totalPost } = await getPaginatedPosts(
-    board_id,
-    page,
-    pageSize,
-    searchText,
-    searchType,
-  )
+  const { posts, totalPost } = await getArchivedNotices(page, pageSize)
   const totalPage = Math.ceil(totalPost / pageSize)
 
   const postsWithReplyCount = await withReplyCounts(posts, 'general')
