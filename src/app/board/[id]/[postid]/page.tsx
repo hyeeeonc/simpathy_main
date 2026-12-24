@@ -1,12 +1,10 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
-import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
 import 'react-quill/dist/quill.snow.css'
 import '../../../../styles/post.css'
 
-import BoardTable from '@/containers/board/BoardTable'
 import Breadcrumb from '@/containers/post/Breadcrumb'
 import { PostDeleteButton, PostNoticeButton } from '@/containers/post/PostUtil'
 import prisma from '@/libs/prisma'
@@ -15,44 +13,28 @@ import PostUserName from '@/containers/post/PostUserName'
 import PostNotificationButton from '@/containers/post/PostNotificationButton'
 import ReplyList from '@/containers/post/ReplyList'
 import FileList from '@/containers/post/FileList'
-import { AbsenceMakeupClassNotice, AbsenceReviewVideoNotice } from '@/containers/post/AbsenceNotice'
 
 const PostPage = async (props: any) => {
   const post_id = Number(props.params.postid)
   const board_id = Number(props.params.id)
   if (![board_id, post_id].every(id => Number.isSafeInteger(id) && id > 0)) notFound()
   const currentUser = await getCurrentUser()
-  const currentPost = await prisma.post.findUnique({
-    where: { post_id },
-  })
-
-  const currentBoard = await prisma.board.findUnique({
-    where: { board_id },
-  })
-
-  const currentReply = currentBoard?.comments_enabled ? await prisma.reply.findMany({
-    where: { post_id },
-    orderBy: {
-      reply_upload_time: 'asc',
-    },
-  }) : []
-
-  const currentFiles = await prisma.file.findMany({
-    where: { post_id },
-  })
-
-  if (!currentPost || currentPost.board_id !== board_id || !currentBoard) {
-    return <div>존재하지 않는 게시물입니다.</div>
-  }
-
+  const currentBoard = await prisma.board.findUnique({ where: { board_id } })
+  if (!currentBoard) notFound()
   const permissions = currentUser ? await getBoardPermissions(currentUser.grade_id) : null
-  if (
-    !currentUser ||
-    currentUser.grade_id === undefined ||
-    !permissions?.allows(currentBoard.board_read_auth)
-  ) {
+  if (!currentUser || !permissions?.allows(currentBoard.board_read_auth)) {
     return <div>권한이 없습니다.</div>
   }
+  if (currentBoard.makeup_type) redirect(`/board/makeup/${post_id}`)
+
+  const currentPost = await prisma.post.findUnique({
+    where: { post_id, board_id, user_id: { not: '(알 수 없음)' } },
+    include: {
+      file: true,
+      reply: currentBoard.comments_enabled && { orderBy: { reply_upload_time: 'asc' } },
+    },
+  })
+  if (!currentPost) notFound()
 
   const formattedDate = formatSeoulDate(currentPost.post_upload_time, true)
 
@@ -74,13 +56,7 @@ const PostPage = async (props: any) => {
 
           {/* <div className="text-sky-800 text-2xl font-bold mb-[100px]"></div> */}
         </div>
-        <FileList files={currentFiles} />
-          {board_id === 14 && (
-            <AbsenceReviewVideoNotice text={(await getSiteContent()).notices.reviewVideo} />
-          )}
-          {board_id === 19 && (
-            <AbsenceMakeupClassNotice />
-          )}
+        <FileList files={currentPost.file} />
         <div
           className="border-solid border-b border-b-gray-300 py-[20px] view ql-editor"
           dangerouslySetInnerHTML={{ __html: currentPost.post_contents }}
@@ -91,7 +67,7 @@ const PostPage = async (props: any) => {
             <div className="text-sky-800 text-xl font-bold my-[20px]">댓글</div>
             <ReplyList
               user={currentUser}
-              replies={currentReply}
+              replies={currentPost.reply}
               post_id={post_id}
             />
             <ReplyEditor post_id={post_id} origin_id={null} />

@@ -1,5 +1,6 @@
 'use client'
 
+import { CalendarDaysIcon } from '@heroicons/react/24/outline'
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Drawer,
@@ -248,6 +249,15 @@ export function NavBar({ activeBoards }: NavBarProps) {
                 </svg>
               </ListItemPrefix>
               질문 게시판
+            </ListItem>
+          </Link>
+
+          <Link href="/board/makeup">
+            <ListItem onClick={closeDrawer}>
+              <ListItemPrefix>
+                <CalendarDaysIcon className="h-6 w-6 text-gray-700" />
+              </ListItemPrefix>
+              보강 신청
             </ListItem>
           </Link>
 
