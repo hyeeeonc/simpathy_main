@@ -5,7 +5,7 @@ import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
   ContentBoxCellContentContainer,
-  ContentBoxCellTitle,
+  ContentBoxSectionTitle,
   ContentBoxCellContentWrapper,
   ContentBoxCellContentTitle,
   ContentBoxCellContent,
@@ -347,11 +347,7 @@ const BoardManage = () => {
   return (
     <ContentBoxCellContainer>
       <ContentBoxCellContentContainer>
-        <ContentBoxCellContentWrapper>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            게시판 편집
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle>게시판 편집</ContentBoxSectionTitle>
         <div style={{ padding: '20px' }}>
           {categories?.map((category, index) => (
             <>
@@ -481,11 +477,7 @@ const BoardManage = () => {
           boardRefresh={getBoardData}
         />
 
-        <ContentBoxCellContentWrapper style={{ marginTop: '40px' }}>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            새 대분류 등록
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle spaced>새 대분류 등록</ContentBoxSectionTitle>
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>이름</ContentBoxCellContentTitle>
           <ContentBoxCellContent>
@@ -511,11 +503,7 @@ const BoardManage = () => {
           대분류 추가
         </ContentBoxClickableContentWrapper>
 
-        <ContentBoxCellContentWrapper style={{ marginTop: '40px' }}>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            새 게시판 등록
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle spaced>새 게시판 등록</ContentBoxSectionTitle>
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>이름</ContentBoxCellContentTitle>
           <ContentBoxCellContent>

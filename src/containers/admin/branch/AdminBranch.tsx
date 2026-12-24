@@ -1,7 +1,7 @@
 'use client'
 
 import { Button, Input } from '@material-tailwind/react'
-import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxCellTitle } from '@/components/ContentBox'
+import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxSectionTitle } from '@/components/ContentBox'
 
 import type { Branch } from '@/types/branch'
 import { useRouter } from 'next/navigation'
@@ -46,7 +46,7 @@ function BranchForm({ branch, onDone }: { branch?: Branch; onDone: (message: str
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-center justify-end gap-3 py-4 mob:px-4">
+    <form onSubmit={submit} className={`flex flex-wrap items-center justify-end gap-3 py-4${branch ? '' : ' mx-5'}`}>
       <div className="min-w-0 flex-auto basis-60">
         <Input label={branch ? '지점 이름' : '새 지점 이름'}
           aria-label={branch ? `${branch.branch_name} 지점 이름` : '새 지점 이름'}
@@ -73,16 +73,16 @@ export default function AdminBranch({ branches }: { branches: Branch[] }) {
 
   return (
     <ContentBoxCellContainer>
-      <ContentBoxCellTitle>지점 편집</ContentBoxCellTitle>
       <ContentBoxCellContentContainer>
-        <p className="mb-4 text-sm text-gray-700">회원이나 상담 기록이 연결된 지점은 삭제할 수 없습니다.</p>
-        {status && <p className="mb-3 text-sm" role="status">{status}</p>}
-        <div className="divide-y divide-gray-200 border-y border-gray-300">
+        <ContentBoxSectionTitle>지점 편집</ContentBoxSectionTitle>
+        <p className="mb-4 px-5 text-sm text-gray-700">회원이나 상담 기록이 연결된 지점은 삭제할 수 없습니다.</p>
+        {status && <p className="mb-3 px-5 text-sm" role="status">{status}</p>}
+        <div className="mx-5 divide-y divide-solid divide-[#ddd] border-y border-solid border-[#ddd]">
           {branches.map(branch => (
             <BranchForm key={`${branch.branch_id}:${branch.branch_name}`} branch={branch} onDone={refresh} />
           ))}
         </div>
-        <h2 className="mt-10 font-bold">새 지점 등록</h2>
+        <ContentBoxSectionTitle spaced>새 지점 등록</ContentBoxSectionTitle>
         <BranchForm onDone={refresh} />
       </ContentBoxCellContentContainer>
     </ContentBoxCellContainer>

@@ -1,7 +1,8 @@
 'use client'
 
-import { Button, Input } from '@material-tailwind/react'
-import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxCellTitle } from '@/components/ContentBox'
+import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'
+import { Button, IconButton, Input } from '@material-tailwind/react'
+import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxSectionTitle } from '@/components/ContentBox'
 
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
@@ -56,28 +57,32 @@ export default function GradeSettings({ grades }: { grades: Grade[] }) {
 
   return (
     <ContentBoxCellContainer>
-      <ContentBoxCellTitle>등급 순서</ContentBoxCellTitle>
       <ContentBoxCellContentContainer>
-        <p className="mb-4 text-sm text-gray-700">일반 게시판은 설정된 등급과 그 위 등급에 권한을 줍니다. 운영자와 조교의 위치는 고정입니다.</p>
-        {status && <p className="mb-3 text-sm" role="status">{status}</p>}
-        <ol className="divide-y divide-gray-200 border-y border-gray-300">
+        <ContentBoxSectionTitle>등급 순서</ContentBoxSectionTitle>
+        <p className="mb-4 px-5 text-sm text-gray-700">일반 게시판은 설정된 등급과 그 위 등급에 권한을 줍니다. 운영자와 조교의 위치는 고정입니다.</p>
+        {status && <p className="mb-3 px-5 text-sm" role="status">{status}</p>}
+        <ol className="mx-5 divide-y divide-solid divide-[#ddd] border-y border-solid border-[#ddd]">
           {grades.map((grade, index) => {
             const id = grade.grade_id
             const fixed = isFixedGrade(id)
+            const levelName = membershipLevels.find(option => option.id === grade.grade_level)?.name
+            const note = fixed ? '고정' : levelName !== grade.grade_name ? levelName : null
             const previous = grades[index - 1]
             const next = grades[index + 1]
             return (
-              <li key={id} className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 py-3 mob:px-4">
+              <li key={id} className="flex min-h-[56px] items-center justify-between gap-2 py-3 text-sm mob:text-base">
                 <div className="min-w-0 break-words">
                   <strong>{grade.grade_name}</strong>
-                  <span className="ml-2 text-sm text-gray-600">
-                    {fixed ? '고정' : membershipLevels.find(option => option.id === grade.grade_level)?.name}
-                  </span>
+                  {note && <span className="ml-2 text-sm text-gray-600">{note}</span>}
                 </div>
                 {!fixed && (
-                  <div className="ml-auto flex items-center gap-2">
-                    <Button variant="text" size="sm" disabled={busy || !previous || isFixedGrade(previous.grade_id)} onClick={() => move(grade, previous)} aria-label={`${grade.grade_name} 위로`}>위로</Button>
-                    <Button variant="text" size="sm" disabled={busy || !next || isFixedGrade(next.grade_id)} onClick={() => move(grade, next)} aria-label={`${grade.grade_name} 아래로`}>아래로</Button>
+                  <div className="ml-auto flex shrink-0 items-center">
+                    <IconButton variant="text" size="sm" disabled={busy || !previous || isFixedGrade(previous.grade_id)} onClick={() => move(grade, previous)} aria-label={`${grade.grade_name} 위로`}>
+                      <ChevronUpIcon className="h-4 w-4" />
+                    </IconButton>
+                    <IconButton variant="text" size="sm" disabled={busy || !next || isFixedGrade(next.grade_id)} onClick={() => move(grade, next)} aria-label={`${grade.grade_name} 아래로`}>
+                      <ChevronDownIcon className="h-4 w-4" />
+                    </IconButton>
                     <Button variant="outlined" size="sm" disabled={busy} onClick={() => remove(grade)} aria-label={`${grade.grade_name} 삭제`}>삭제</Button>
                   </div>
                 )}
@@ -85,13 +90,13 @@ export default function GradeSettings({ grades }: { grades: Grade[] }) {
             )
           })}
         </ol>
-        <h2 className="mb-4 mt-10 font-bold">새 등급 등록</h2>
-        <form onSubmit={add} className="flex flex-wrap items-center justify-end gap-3">
+        <ContentBoxSectionTitle spaced>새 등급 등록</ContentBoxSectionTitle>
+        <form onSubmit={add} className="mx-5 flex flex-wrap items-center justify-end gap-3">
           <div className="min-w-0 flex-auto basis-60">
             <Input label="새 등급 이름" value={name} onChange={event => setName(event.target.value)}
               required maxLength={50} disabled={busy} crossOrigin={undefined} />
           </div>
-          <label className="flex flex-auto basis-60 items-center justify-between gap-2 text-sm">
+          <label className="flex min-w-0 flex-auto basis-60 items-center justify-between gap-2 text-sm">
             <span className="whitespace-nowrap font-bold text-[#797b84]">수강 기준</span>
             <select value={level} onChange={event => setLevel(Number(event.target.value))} className="h-10 min-w-0" disabled={busy}>
               {membershipLevels.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
@@ -99,7 +104,7 @@ export default function GradeSettings({ grades }: { grades: Grade[] }) {
           </label>
           <Button variant="outlined" type="submit" disabled={busy || !name.trim()}>등급 추가</Button>
         </form>
-        <p className="mt-3 text-sm text-gray-600">수강 기준에 따라 질문 게시판의 접근 권한이 달라집니다.</p>
+        <p className="mx-5 mt-3 text-sm text-gray-600">수강 기준에 따라 질문 게시판의 접근 권한이 달라집니다.</p>
       </ContentBoxCellContentContainer>
     </ContentBoxCellContainer>
   )
