@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@material-tailwind/react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -27,10 +28,9 @@ export default function ConfirmRequest({ postId }: { postId: number }) {
   }
   return (
     <div>
-      <button type="button" disabled={saving} onClick={confirmRequest}
-        className="rounded-lg bg-[#144a70] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#103956] disabled:opacity-60">
+      <Button type="button" disabled={saving} onClick={confirmRequest} variant="outlined" className="mr-2.5">
         {saving ? '저장 중' : '확인 완료'}
-      </button>
+      </Button>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
   )

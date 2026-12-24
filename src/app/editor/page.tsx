@@ -38,7 +38,7 @@ const Editor = async (props: any) => {
 
   return (
     <div>
-      <h1 className="mb-8 mt-16 text-3xl font-bold">{makeup ? '보강 신청' : '글 쓰기'}</h1>
+      <h1 className="w-full text-3xl font-bold mt-20 mb-[50px]">{makeup ? '보강 신청' : '글 쓰기'}</h1>
       <EditorComponent
         key={selected?.board_id ?? 0}
         qnaTypes={qnaTypes}

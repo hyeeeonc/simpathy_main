@@ -449,41 +449,30 @@ const EditorComponent = ({
     <>
       {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <EditorHeaderConatier>
-        {makeupType ? (
-          <div role="group" aria-label="신청 유형" className="mb-4 grid grid-cols-2 gap-2">
-            {boards.map(board => (
-              <button key={board.board_id} type="button" aria-pressed={selectedBoard === board.board_id}
-                disabled={offButton}
-                className={`rounded-lg border px-4 py-3 text-sm font-bold ${selectedBoard === board.board_id ? 'border-[#144a70] bg-[#eaf4fb] text-[#12344d]' : 'border-gray-300 text-gray-600'}`}
-                onClick={() => {
-                  drafts.current.set(selectedBoard, contents)
-                  setSelectedBoard(board.board_id)
-                  setContents(drafts.current.get(board.board_id) ?? initialContents(board.makeup_type))
-                }}>
-                {board.makeup_type === 'video' ? '복습 영상' : '타 지점'}
-              </button>
-            ))}
-          </div>
-        ) : (
-        <div className="flex h-[45px] w-max gap-4 mb-[10px]">
-          <Button
-            variant={boardType === 0 ? 'filled' : 'outlined'}
-            onClick={() => {
-              boardTypeHandler(0)
-            }}
-          >
-            일반
-          </Button>
-          <Button
-            variant={boardType === 1 ? 'filled' : 'outlined'}
-            onClick={() => {
-              boardTypeHandler(1)
-            }}
-          >
-            질문
-          </Button>
+        <div role="group" aria-label={makeupType ? '신청 유형' : '게시판 종류'}
+          className="flex h-[45px] w-max gap-4 mb-[10px]">
+          {makeupType ? boards.map(board => (
+            <Button key={board.board_id} type="button" disabled={offButton}
+              aria-pressed={selectedBoard === board.board_id}
+              variant={selectedBoard === board.board_id ? 'filled' : 'outlined'}
+              onClick={() => {
+                drafts.current.set(selectedBoard, contents)
+                setSelectedBoard(board.board_id)
+                setContents(drafts.current.get(board.board_id) ?? initialContents(board.makeup_type))
+              }}>
+              {board.makeup_type === 'video' ? '복습 영상' : '타 지점'}
+            </Button>
+          )) : (
+            <>
+              <Button variant={boardType === 0 ? 'filled' : 'outlined'} onClick={() => boardTypeHandler(0)}>
+                일반
+              </Button>
+              <Button variant={boardType === 1 ? 'filled' : 'outlined'} onClick={() => boardTypeHandler(1)}>
+                질문
+              </Button>
+            </>
+          )}
         </div>
-        )}
         {boardType === 1 && (
           <>
             <QnaNotice text={notices.qna} />
