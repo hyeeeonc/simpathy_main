@@ -1,5 +1,6 @@
 import NextAuth from 'next-auth/next'
 import CredentialsProvider from 'next-auth/providers/credentials'
+import { signInUser } from '@/services/signInUser'
 
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
@@ -15,27 +16,12 @@ const handler = NextAuth({
         user_id: { label: '계정', type: 'text' },
         user_pw: { label: '비밀번호', type: 'password' },
       },
-      async authorize(credentials, req) {
-        const res = await fetch(`${process.env.NEXTAUTH_URL}/api/user/signin`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            user_id: credentials?.user_id,
-            user_pw: credentials?.user_pw,
-          }),
-        })
-        const user = await res.json()
-
-        if (user) {
-          // Any object returned will be saved in `user` property of the JWT
-          return user
-        } else {
-          // If you return null then an error will be displayed advising the user to check their details.
-          return null
-
-          // You can also Reject this callback with an Error thus the user will be sent to the error page with the error message as a query parameter
+      async authorize(credentials) {
+        if (!credentials) return null
+        try {
+          return await signInUser(credentials.user_id, credentials.user_pw)
+        } catch {
+          throw new Error('로그인 처리 중 오류가 발생했습니다.')
         }
       },
     }),
@@ -43,17 +29,29 @@ const handler = NextAuth({
 
   session: {
     strategy: 'jwt',
-    maxAge: 3 * 24 * 60 * 60, // 30 days
+    maxAge: 3 * 24 * 60 * 60,
   },
 
   callbacks: {
     async jwt({ token, user }) {
-      return { ...token, ...user }
+      const email = user?.email ?? token.email
+      if (!email) throw new Error('세션의 사용자 ID가 없습니다.')
+
+      // Replace legacy token payloads when NextAuth refreshes the session.
+      return {
+        sub: user?.id ?? token.sub ?? email,
+        email,
+        name: user?.name ?? token.name,
+      }
     },
 
     async session({ session, token }) {
-      session.user = token as any
-      return session
+      if (!token.email) throw new Error('세션의 사용자 ID가 없습니다.')
+
+      return {
+        expires: session.expires,
+        user: { email: token.email, name: token.name ?? null },
+      }
     },
   },
 
