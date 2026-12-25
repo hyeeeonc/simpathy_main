@@ -8,20 +8,6 @@ datasource db {
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
-model attend {
-  attend_id   Int      @id @default(autoincrement())
-  user_id     String   @db.VarChar(50)
-  attend_type Int
-  attend_time DateTime @db.DateTime(0)
-  branch_id   Int
-  branch      branch   @relation(fields: [branch_id], references: [branch_id], onUpdate: Restrict, map: "FK_attend_branch_id_branch_branch_id")
-  user        user     @relation(fields: [user_id], references: [user_id], onUpdate: Restrict, map: "FK_attend_user_id_user_user_id")
-
-  @@index([branch_id], map: "FK_attend_branch_id_branch_branch_id")
-  @@index([user_id], map: "FK_attend_user_id_user_user_id")
-}
-
-/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model board {
   board_id         Int      @id @default(autoincrement())
   board_name       String   @db.VarChar(50)
@@ -39,7 +25,6 @@ model board {
 model branch {
   branch_id   Int          @id @default(autoincrement())
   branch_name String       @db.VarChar(50)
-  attend      attend[]
   branchpost  branchpost[]
   consulting  consulting[]
   user        user[]
@@ -118,7 +103,6 @@ model user {
   user_parent_phone String?      @db.VarChar(50)
   grade_id          Int
   branch_id         Int
-  attend            attend[]
   branchpost        branchpost[]
   consulting        consulting[]
   post              post[]
@@ -218,49 +202,6 @@ model modal {
   modal_contents  String   @db.Text
   modal_endtime   DateTime @db.DateTime(0)
   modal_is_active Boolean
-}
-
-model attend_snapshot {
-  id                BigInt                 @id @default(autoincrement())
-  attend_date       DateTime               @db.Date
-  branch_id         Int
-  user_id           String                 @db.VarChar(64)
-  user_name         String                 @db.VarChar(64)
-  user_phone        String?                @db.VarChar(32)
-  user_parent_phone String?                @db.VarChar(32)
-  grade_id          Int?
-  status            attend_snapshot_status
-  note              String?                @db.VarChar(255)
-  created_at        DateTime?              @default(now()) @db.DateTime(0)
-  updated_at        DateTime?              @default(now()) @db.DateTime(0)
-
-  @@unique([attend_date, branch_id, user_id], map: "unique_attend")
-}
-
-model attend_summary {
-  id                 BigInt    @id @default(autoincrement())
-  attend_date        DateTime  @db.Date
-  branch_id          Int
-  refund             Int?      @default(0)
-  newcomer           Int?      @default(0)
-  reregister         Int?      @default(0)
-  branch_move        Int?      @default(0)
-  special_note       String?   @db.Text
-  newcomer_student   String?   @db.Text
-  absent_student     String?   @db.Text
-  refund_student     String?   @db.Text
-  branch_move_detail String?   @db.Text
-  created_at         DateTime? @default(now()) @db.DateTime(0)
-  updated_at         DateTime? @default(now()) @db.DateTime(0)
-
-  @@unique([attend_date, branch_id], map: "unique_summary")
-}
-
-enum attend_snapshot_status {
-  O
-  O_VIDEO
-  O_OTHER_BRANCH
-  X
 }
 
 model site_setting {

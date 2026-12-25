@@ -35,12 +35,6 @@ const MyPageAdmin = ({ isOperator }: { isOperator: boolean }) => {
           </ContentBoxClickableContentWrapper>
         </Link>
 
-        <Link href="/admin/attend">
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>출석 관리</ContentBoxCellContentTitle>
-          </ContentBoxClickableContentWrapper>
-        </Link>
-
         <Link href="/admin/branch">
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>지점 관리</ContentBoxCellContentTitle>
@@ -63,9 +57,6 @@ const MyPageAdmin = ({ isOperator }: { isOperator: boolean }) => {
           </ContentBoxClickableContentWrapper>
         </Link>
 
-        {/* <ContentBoxClickableContentWrapper>
-          <ContentBoxCellContentTitle>출석 관리</ContentBoxCellContentTitle>
-        </ContentBoxClickableContentWrapper> */}
 
         {/* <Link href="/admin/consulting">
           <ContentBoxClickableContentWrapper>
