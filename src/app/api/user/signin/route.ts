@@ -1,27 +1,17 @@
-import prisma from '@/libs/prisma'
-import * as bcrypt from 'bcrypt'
-
-import { SigninRequest } from '@/types/auth'
 import { signJwtAccessToken } from '@/libs/jwt'
+import { signInUser } from '@/services/signInUser'
+import { SigninRequest } from '@/types/auth'
 
 export async function POST(request: Request) {
   const body: SigninRequest = await request.json()
 
-  const user = await prisma.user.findFirst({
-    where: {
-      user_id: body.user_id,
-    },
-  })
+  const user = await signInUser(body.user_id, body.user_pw)
+  if (!user) return new Response(JSON.stringify(null))
 
-  if (user && (await bcrypt.compare(body.user_pw, user.user_pw))) {
-    const { user_pw, ...userWithoutPass } = user
-
-    const accessToken = signJwtAccessToken(userWithoutPass)
-    const result = {
-      email: userWithoutPass.user_id,
-      accessToken,
-    }
-
-    return new Response(JSON.stringify(result))
-  } else return new Response(JSON.stringify(null))
+  return new Response(
+    JSON.stringify({
+      email: user.email,
+      accessToken: signJwtAccessToken({ user_id: user.id }),
+    }),
+  )
 }

@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 import styled from 'styled-components'
+import EditableNotice from './EditableNotice'
 
 const NoticeContainer = styled.div`
   width: 100%;
@@ -18,20 +19,9 @@ const NoticeContainer = styled.div`
   border: 1px solid #ebecef;
 `
 
-export const AbsenceReviewVideoNotice = () => {
-  return (
-    <NoticeContainer>
-      <span style={{ fontWeight: 'bold' }}>복습 영상 신청 공지</span>
-      <br />
-      <br />
-      ① 복습 영상 신청은 별도의 승인 절차 없이 글을 작성해 주시면 바로 적용됩니다.
-      <br />
-      ② 결석 일자와 결석 사유는 '정확히' 적어 주시기 바랍니다. 
-      <br />
-      ③ 결석하는 수업 당일에 확인하고 답변을 드립니다.
-    </NoticeContainer>
-  )
-}
+export const AbsenceReviewVideoNotice = ({ text }: { text: string }) => (
+  <EditableNotice text={text} />
+)
 
 export const AbsenceMakeupClassNotice = ({
   children,
