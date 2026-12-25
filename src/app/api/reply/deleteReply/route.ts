@@ -1,51 +1,24 @@
 import prisma from '@/libs/prisma'
-import { getServerSession } from 'next-auth'
+import getCurrentUser from '@/services/getCurrentUser'
+import { getBoardPermissions } from '@/services/grades'
 
 export async function DELETE(request: Request) {
-  const session = await getServerSession()
-  const { reply_id } = await request.json()
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+  const body = await request.json().catch(() => null)
+  const reply_id = body?.reply_id
+  if (!Number.isSafeInteger(reply_id) || reply_id < 1) return new Response(null, { status: 400 })
 
-  const reply = await prisma.reply.findUnique({
+  const permissions = await getBoardPermissions(user.grade_id)
+  const { count } = await prisma.reply.deleteMany({
     where: {
-      reply_id: reply_id,
-    },
-  })
-
-  const user = await prisma.user.findFirst({
-    where: {
-      user_id: session?.user.email,
-    },
-  })
-
-  if (
-    reply &&
-    user &&
-    (reply.user_id === user.user_id || user.grade_id === 1)
-  ) {
-    // const sub_reply = await prisma.reply.findMany({
-    //   where: {
-    //     origin_id: reply_id,
-    //   },
-    // })
-
-    // if (sub_reply.length === 1)
-    //   for (const sub of sub_reply) {
-    //     const delete_sub_reply = await prisma.reply.delete({
-    //       where: {
-    //         reply_id: sub.reply_id,
-    //       },
-    //     })
-
-    //     if (!delete_sub_reply) return new Response(null, { status: 500 })
-    //   }
-
-    const delete_reply = await prisma.reply.delete({
-      where: {
-        reply_id: reply_id,
+      reply_id,
+      ...(user.grade_id === 1 ? {} : { user_id: user.user_id }),
+      post: {
+        user_id: { not: '(알 수 없음)' },
+        board: { makeup_type: null, comments_enabled: true, ...permissions.where('board_read_auth') },
       },
-    })
-
-    if (!delete_reply) return new Response(null, { status: 500 })
-    else return new Response(null, { status: 200 })
-  } else return new Response(null, { status: 401 })
+    },
+  })
+  return new Response(null, { status: count ? 200 : 403 })
 }

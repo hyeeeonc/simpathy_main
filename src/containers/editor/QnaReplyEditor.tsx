@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import { useWriteSession, WriteSessionDialog } from '@/containers/auth/WriteSessionDialog'
 import styled from 'styled-components'
 import { Button, Textarea } from '@material-tailwind/react'
 
@@ -19,7 +20,8 @@ interface EditorComponentProps {
 }
 
 const QnaReplyEditor = ({ post_id, origin_id, content }: EditorComponentProps) => {
-  const [contents, setContents] = useState('') // 내용
+  const [contents, setContents] = useState('')
+  const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
   const textareaContainerRef = useRef<HTMLDivElement>(null)
   const [offButton, setOffButton] = useState<boolean>(false) // 버튼 활성화 여부
 
@@ -39,66 +41,37 @@ const QnaReplyEditor = ({ post_id, origin_id, content }: EditorComponentProps) =
   }
 
   const handleSubmit = async () => {
-    if (contents === '') {
+    if (!contents.trim()) {
       alert('내용을 입력해주세요')
       return
     }
 
+    const editing = Boolean(origin_id)
+    const action = editing ? '수정' : '등록'
     setOffButton(true)
-    if (!origin_id) {
-      try {
-        const response = await fetch('/api/reply/qna/writeReply', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            post_id,
-            reply_content: contents,
-          }),
-        })
+    try {
+      const response = await fetch(
+        editing ? '/api/reply/qna/updateReply' : '/api/reply/qna/writeReply',
+        {
+          method: editing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ post_id, reply_content: contents, reply_id: origin_id }),
+        },
+      )
 
-        if (response.ok) {
-          alert('댓글이 등록되었습니다.')
-          window.location.reload()
-          // Handle success, e.g., redirect or show a success message
-        } else {
-          alert('댓글 등록에 실패하였습니다.')
-          setOffButton(false)
-          // Handle errors, e.g., show an error message to the user
-        }
-      } catch (error: any) {
-        alert('댓글 등록에 실패하였습니다.')
-        setOffButton(false)
+      if (handleUnauthorized(response)) return
+      if (response.status === 403) {
+        alert('권한이 없습니다.')
+        return
       }
-    } else {
-      try {
-        const response = await fetch('/api/reply/qna/updateReply', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            post_id,
-            reply_content: contents,
-            reply_id: origin_id,
-          }),
-        })
+      if (!response.ok) throw new Error('Reply submission failed')
 
-        if (response.ok) {
-          alert('답글이 수정되었습니다.')
-          window.location.reload()
-        } else if (response.status === 401) {
-          alert('권한이 없습니다.')
-          setOffButton(false)
-        } else {
-          alert('답글 수정에 실패하였습니다.')
-          setOffButton(false)
-        }
-      } catch (error: any) {
-        alert('답글 수정에 실패하였습니다.')
-        setOffButton(false)
-      }
+      alert(`댓글이 ${action}되었습니다.`)
+      window.location.reload()
+    } catch {
+      alert(`댓글 ${action}에 실패하였습니다.`)
+    } finally {
+      setOffButton(false)
     }
   }
 
@@ -111,6 +84,7 @@ const QnaReplyEditor = ({ post_id, origin_id, content }: EditorComponentProps) =
 
   return (
     <>
+      {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <StyledVideo>
         <Textarea 
           label={origin_id ? "댓글을 수정합니다" : "댓글을 입력하세요"} 
