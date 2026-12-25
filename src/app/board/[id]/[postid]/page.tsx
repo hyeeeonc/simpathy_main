@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation'
+import { getBoardPermissions } from '@/services/grades'
 import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
@@ -17,6 +19,7 @@ import { AbsenceMakeupClassNotice, AbsenceReviewVideoNotice } from '@/containers
 const PostPage = async (props: any) => {
   const post_id = Number(props.params.postid)
   const board_id = Number(props.params.id)
+  if (![board_id, post_id].every(id => Number.isSafeInteger(id) && id > 0)) notFound()
   const currentUser = await getCurrentUser()
   const currentPost = await prisma.post.findUnique({
     where: { post_id },
@@ -41,10 +44,11 @@ const PostPage = async (props: any) => {
     return <div>존재하지 않는 게시물입니다.</div>
   }
 
+  const permissions = currentUser ? await getBoardPermissions(currentUser.grade_id) : null
   if (
     !currentUser ||
     currentUser.grade_id === undefined ||
-    currentUser.grade_id > currentBoard.board_read_auth
+    !permissions?.allows(currentBoard.board_read_auth)
   ) {
     return <div>권한이 없습니다.</div>
   }
