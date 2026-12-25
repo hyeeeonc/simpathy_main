@@ -1,9 +1,8 @@
-import prisma from '@/libs/prisma'
+import { getGrades } from '@/services/grades'
 
 export async function GET() {
-  const grades = await prisma.grade.findMany()
-  if (!grades) return new Response(null, { status: 404 })
-  else return new Response(JSON.stringify(grades))
+  const grades = await getGrades()
+  return Response.json(grades.map(({ grade_id, grade_name }) => ({ grade_id, grade_name })))
 }
 
 export const dynamic = 'force-dynamic'

@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useWriteSession, WriteSessionDialog } from '@/containers/auth/WriteSessionDialog'
 import styled from 'styled-components'
-import { ImageResize } from 'quill-image-resize-module-ts'
 import { Button, Textarea } from '@material-tailwind/react'
 
 const StyledVideo = styled.div`
@@ -19,79 +19,54 @@ interface EditorComponentProps {
 }
 
 const ReplyEditor = ({ post_id, origin_id }: EditorComponentProps) => {
-  const [contents, setContents] = useState('') // 내용
-
-  const inputHandler = (e: any) => {
-    setContents(e.target.value)
-  }
+  const [contents, setContents] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
 
   const handleSubmit = async () => {
-    if (contents === '') {
+    if (!contents.trim()) {
       alert('내용을 입력해주세요')
       return
     }
-    if (!origin_id) {
-      try {
-        const response = await fetch('/api/reply/writeReply', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            post_id,
-            reply_content: contents,
-          }),
-        })
 
-        if (response.ok) {
-          alert('댓글이 등록되었습니다.')
-          window.location.reload()
-          // Handle success, e.g., redirect or show a success message
-        } else {
-          alert('댓글 등록에 실패하였습니다.')
-          // Handle errors, e.g., show an error message to the user
-        }
-      } catch (error: any) {
-        alert('댓글 등록에 실패하였습니다.')
-      }
-    } else {
-      try {
-        const response = await fetch('/api/reply/writeSubReply', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            post_id,
-            reply_content: contents,
-            origin_id,
-          }),
-        })
+    const kind = origin_id ? '답글' : '댓글'
+    const route = origin_id ? 'writeSubReply' : 'writeReply'
+    setSubmitting(true)
+    try {
+      const response = await fetch(`/api/reply/${route}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ post_id, reply_content: contents, origin_id }),
+      })
 
-        if (response.ok) {
-          alert('답글이 등록되었습니다.')
-          window.location.reload()
-          // Handle success, e.g., redirect or show a success message
-        } else {
-          alert('답글 등록에 실패하였습니다.')
-          // Handle errors, e.g., show an error message to the user
-        }
-      } catch (error: any) {
-        alert('답글 등록에 실패하였습니다.')
-      }
+      if (handleUnauthorized(response)) return
+      if (!response.ok) throw new Error('Reply submission failed')
+
+      alert(`${kind}이 등록되었습니다.`)
+      window.location.reload()
+    } catch {
+      alert(`${kind} 등록에 실패하였습니다.`)
+    } finally {
+      setSubmitting(false)
     }
   }
 
   return (
     <>
+      {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <StyledVideo>
-        <Textarea label="댓글을 입력하세요" onChange={inputHandler} />
+        <Textarea
+          label={origin_id ? '답글을 입력하세요' : '댓글을 입력하세요'}
+          value={contents}
+          onChange={event => setContents(event.target.value)}
+        />
       </StyledVideo>
       <Button
         onClick={handleSubmit}
         color="blue-gray"
         size="md"
         variant="outlined"
+        disabled={submitting}
         fullWidth
       >
         등록하기

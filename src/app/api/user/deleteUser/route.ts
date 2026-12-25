@@ -29,11 +29,6 @@ export async function DELETE(request: Request) {
   }
 
   // 외래키 값들을 "(알 수 없음)"으로 업데이트
-  await prisma.attend.updateMany({
-    where: { user_id },
-    data: { user_id: '(알 수 없음)' },
-  })
-
   await prisma.consulting.updateMany({
     where: { user_id },
     data: { user_id: '(알 수 없음)' },
@@ -55,11 +50,6 @@ export async function DELETE(request: Request) {
   })
 
   await prisma.qnareply.updateMany({
-    where: { user_id },
-    data: { user_id: '(알 수 없음)' },
-  })
-
-  await prisma.branchpost.updateMany({
     where: { user_id },
     data: { user_id: '(알 수 없음)' },
   })
