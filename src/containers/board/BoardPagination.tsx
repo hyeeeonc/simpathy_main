@@ -1,83 +1,49 @@
 'use client'
-import Link from 'next/link'
+
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button, CardFooter, IconButton } from '@material-tailwind/react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 
-const BoardPagination = ({
-  isAdmin = false,
-  board_id,
-  page,
-  totalPage,
-}: {
-  isAdmin?: boolean
-  board_id: number
-  page: number
-  totalPage: number
-}) => {
+export default function BoardPagination({ page, totalPage }: { page: number; totalPage: number }) {
   const router = useRouter()
-  const pageSize = 5
-  const currentSection = Math.floor((page - 1) / pageSize)
-  const currentStartPage = currentSection * pageSize + 1
-  const currentEndPage = Math.min((currentSection + 1) * pageSize, totalPage)
+  const container = useRef<HTMLElement>(null)
+  const [size, setSize] = useState(5)
 
-  const navigatePage = (page: number) => {
+  useEffect(() => {
+    if (!container.current) return
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width
+      // Reserve space for both arrows and leave a gap between page numbers.
+      setSize(width >= 480 ? 10 : width >= 278 ? 5 : 3)
+    })
+    observer.observe(container.current)
+    return () => observer.disconnect()
+  }, [totalPage])
+
+  if (totalPage < 1) return null
+  const start = Math.floor((Math.min(page, totalPage) - 1) / size) * size + 1
+  const end = Math.min(start + size - 1, totalPage)
+
+  function go(target: number) {
     const url = new URL(window.location.href)
-    const queryParams = url.searchParams
-
-    // 쿼리 파라미터를 문자열로 변환
-    const queryParamsString = Array.from(queryParams)
-      .filter(([key]) => key !== 'page')
-      .map(([key, value]) => `${key}=${value}`)
-      .join('&')
-    if (board_id === 0) router.push(`/board?page=${page}&${queryParamsString}`)
-    else if (isAdmin) router.push(`/admin/notice?page=${page}&${queryParamsString}`)
-    else router.push(`/board/${board_id}?page=${page}&${queryParamsString}`)
-  }
-  const nextSectionHandler = () => {
-    if (currentEndPage === totalPage) return
-    navigatePage(currentEndPage + 1)
+    url.searchParams.set('page', String(target))
+    router.push(url.pathname + url.search)
   }
 
-  const prevSectionHandler = () => {
-    if (currentStartPage === 1) return
-    navigatePage(currentStartPage - 1)
-  }
-
-  const pageList = Array(currentEndPage - currentStartPage + 1).fill(0)
-
+  const arrow = 'flex h-9 w-9 items-center justify-center rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent'
   return (
-    <>
-      <CardFooter className="flex items-center justify-between border-t border-blue-gray-50 p-4">
-        <Button
-          disabled={currentStartPage === 1 ? true : false}
-          variant="text"
-          size="sm"
-          onClick={prevSectionHandler}
-        >
-          &lt; 이전
-        </Button>
-        <div className="flex items-center gap-2">
-          {pageList.map((_, index) => (
-            <IconButton
-              variant={page === currentStartPage + index ? 'outlined' : 'text'}
-              size="sm"
-              onClick={() => navigatePage(currentStartPage + index)}
-            >
-              {currentStartPage + index}
-            </IconButton>
-          ))}
-        </div>
-        <Button
-          disabled={currentEndPage === totalPage ? true : false}
-          variant="text"
-          size="sm"
-          onClick={nextSectionHandler}
-        >
-          다음 &gt;
-        </Button>
-      </CardFooter>
-    </>
+    <nav ref={container} aria-label="페이지 이동" className="flex w-full items-center justify-center gap-1 border-t border-gray-100 py-5">
+      <button type="button" aria-label="이전 페이지 묶음" className={arrow} disabled={start === 1} onClick={() => go(start - 1)}>
+        <ChevronLeftIcon className="h-4 w-4" />
+      </button>
+      {Array.from({ length: end - start + 1 }, (_, i) => start + i).map(n => (
+        <button key={n} type="button" aria-current={page === n ? 'page' : undefined}
+          className={`h-9 w-9 rounded-md text-sm tabular-nums ${page === n ? 'bg-gray-900 font-bold text-white' : 'text-gray-700 hover:bg-gray-100'}`}
+          onClick={() => go(n)}>{n}</button>
+      ))}
+      <button type="button" aria-label="다음 페이지 묶음" className={arrow} disabled={end === totalPage} onClick={() => go(end + 1)}>
+        <ChevronRightIcon className="h-4 w-4" />
+      </button>
+    </nav>
   )
 }
-
-export default BoardPagination
