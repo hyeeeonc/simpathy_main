@@ -1,3 +1,4 @@
+import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
 import 'react-quill/dist/quill.snow.css'
@@ -70,7 +71,7 @@ const PostPage = async (props: any) => {
         </div>
         <FileList files={currentFiles} />
           {board_id === 14 && (
-            <AbsenceReviewVideoNotice />
+            <AbsenceReviewVideoNotice text={(await getSiteContent()).notices.reviewVideo} />
           )}
           {board_id === 19 && (
             <AbsenceMakeupClassNotice />
@@ -92,7 +93,7 @@ const PostPage = async (props: any) => {
           </>
         )}
       </div>
-      <div className="flex justify-end items-center w-full my-[20px]">
+      <div className="flex flex-wrap justify-end items-center gap-y-2 w-full my-[20px]">
         {currentUser.grade_id === 1 && (
           <PostNoticeButton
             post_id={post_id}

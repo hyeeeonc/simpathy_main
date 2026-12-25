@@ -107,6 +107,7 @@ const NoticeContainer = styled.div`
 `
 
 interface EditorComponentProps {
+  notices: { qna: string; reviewVideo: string }
   grade_id?: number
   boards?: Board[]
   branches?: any[]
@@ -114,6 +115,7 @@ interface EditorComponentProps {
 }
 
 const EditorComponent = ({
+  notices,
   grade_id = 0,
   boards = [],
   branches = [],
@@ -577,7 +579,7 @@ const EditorComponent = ({
         )} */}
         {boardType === 1 && (
           <>
-            <QnaNotice />
+            <QnaNotice text={notices.qna} />
             {/* <EditorQnaNoticeContainer>
               질문 게시판 운영에 관한 공지
               <br />
@@ -625,7 +627,7 @@ const EditorComponent = ({
           </>
         )}
         {boardType === 0 && selectedBoard === 14 && (
-          <AbsenceReviewVideoNotice />
+          <AbsenceReviewVideoNotice text={notices.reviewVideo} />
         )}
         {boardType === 0 && selectedBoard === 19 && (
           <>

@@ -1,3 +1,4 @@
+import { getSiteContent } from '@/services/siteSettings'
 import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
 import 'react-quill/dist/quill.snow.css'
@@ -266,7 +267,7 @@ const PostPage = async (props: any) => {
 
           {/* <div className="text-sky-800 text-2xl font-bold mb-[100px]"></div> */}
         </div>
-        <QnaNotice />
+        <QnaNotice text={(await getSiteContent()).notices.qna} />
         <div
           className="border-solid border-b border-b-gray-300 py-[20px] view ql-editor"
           dangerouslySetInnerHTML={{ __html: currentPost.post_contents }}
@@ -283,10 +284,7 @@ const PostPage = async (props: any) => {
         {currentUser.grade_id <= 2 && <QnaAnsweredButton post_id={post_id} />}
         {currentUser.user_id === currentPost.user_id &&
           currentPost.post_isAnswered === 1 && (
-            <QnaReansweredButton
-              post_id={post_id}
-              user_id={currentPost.user_id}
-            />
+            <QnaReansweredButton post_id={post_id} user_id={currentPost.user_id} />
           )}
         {currentPost.user_id === currentUser?.user_id && (
           <>

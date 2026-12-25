@@ -73,6 +73,7 @@ const EditorHeaderSelectorContainer = styled.div`
 `
 
 interface UpdateEditorComponentProps {
+  qnaNotice: string
   grade_id?: number
   boards?: Board[]
   branches?: any[]
@@ -82,6 +83,7 @@ interface UpdateEditorComponentProps {
 }
 
 const UpdateEditorComponent = ({
+  qnaNotice,
   grade_id = 0,
   boards = [],
   branches = [],
@@ -531,7 +533,7 @@ const UpdateEditorComponent = ({
         </div>
         {boardType === 1 && (
           <>
-            <QnaNotice />
+            <QnaNotice text={qnaNotice} />
             <div className="flex h-[45px] w-max gap-4 mb-[10px]">
               <Button
                 variant={qnaType === '문학' ? 'filled' : 'outlined'}
