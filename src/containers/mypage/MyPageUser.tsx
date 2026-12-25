@@ -1,16 +1,13 @@
 'use client'
 
-import QR from 'qrcode.react'
 import styled from 'styled-components'
-import 'react-circular-progressbar/dist/styles.css'
-import { useEffect, useState } from 'react'
 
 const MyPageUserContainer = styled.div`
   display: flex;
-  justify-content: space-between;
+  align-items: center;
 
   width: 100%;
-  height: 300px;
+  min-height: 150px;
 
   margin-top: 40px;
   padding: 20px;
@@ -33,7 +30,7 @@ const MyPageUserContainer = styled.div`
     flex-direction: column;
     justify-content: center;
 
-    height: 220px;
+    min-height: 110px;
     border-radius: 10px;
   }
 `
@@ -64,43 +61,7 @@ const MyPageUserNameBold = styled.span`
   }
 `
 
-const MyPageUserContentContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-
-  margin-left: auto;
-
-  @media (max-width: 767px) {
-    align-items: center;
-    margin-top: 20px;
-  }
-`
-
-const MyPageUser = ({
-  name,
-  email,
-  branchName,
-}: {
-  name: string
-  email: string
-  branchName: string
-}) => {
-  const [today, setToday] = useState<string>('')
-
-  useEffect(() => {
-    const now = new Date()
-    const year = now.getUTCFullYear()
-    const month = (now.getMonth() + 1).toString().padStart(2, '0')
-    const day = now.getDate().toString().padStart(2, '0')
-    const hours = now.getHours().toString().padStart(2, '0')
-    const minutes = now.getMinutes().toString().padStart(2, '0')
-    const seconds = now.getSeconds().toString().padStart(2, '0')
-    const kstDateTimeString = `${year}.${month}.${day}-${hours}.${minutes}.${seconds}`
-
-    setToday(kstDateTimeString)
-  }, [])
-
+const MyPageUser = ({ name }: { name: string }) => {
   return (
     <MyPageUserContainer>
       <MyPageUserDataContainer>
@@ -108,16 +69,6 @@ const MyPageUser = ({
           <MyPageUserNameBold>{name}</MyPageUserNameBold>님, 반갑습니다.
         </MyPageUserNameWrapper>
       </MyPageUserDataContainer>
-      <MyPageUserContentContainer>
-        <QR
-          value={`${today}-${email}`}
-          size={110}
-          level={'H'}
-          includeMargin={false} //QR 테두리 여부
-          fgColor={'#fff'} //QR색
-          bgColor={'#3f76b0'}
-        />
-      </MyPageUserContentContainer>
     </MyPageUserContainer>
   )
 }
