@@ -1,120 +1,49 @@
-// import prisma from '@/libs/prisma'
+import type { Prisma } from '@prisma/client'
 
-// export default async function qnaPagination(
-//   page: number,
-//   pageSize: number,
+type QnaSearchParams = Record<string, string | string[] | undefined>
 
-//   searchText: string | undefined,
-//   isAnswered: number | undefined,
-//   qnaType: string | undefined,
-//   qnaTarget: string | undefined,
-// ) {
-//   if (branch_id === 1) {
-//     if (searchType === 'writer') {
-//       const posts = await prisma.branchpost.findMany({
-//         take: pageSize,
-//         skip: (page - 1) * pageSize,
-//         where: {
-//           user_id: {
-//             contains: searchText,
-//           },
-//         },
-//         orderBy: {
-//           post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//         },
-//       })
+export function getQnaSearchConditions(
+  { search, isAnswered, qnaType, qnaTarget }: QnaSearchParams,
+  includeReopened = false,
+): Prisma.qnapostWhereInput {
+  return {
+    post_isAnswered:
+      isAnswered === '0' && includeReopened
+        ? { in: [0, 2] }
+        : isAnswered === '0' || isAnswered === '1' || isAnswered === '2'
+        ? Number(isAnswered)
+        : undefined,
+    post_qnatype:
+      typeof qnaType === 'string' && qnaType.length > 0 && qnaType.length <= 50
+        ? qnaType
+        : undefined,
+    post_qnatarget:
+      typeof qnaTarget === 'string' &&
+      ['기출문제', '강의', '기타', '교재(강의교재)', '교재(학습자료)'].includes(qnaTarget)
+        ? qnaTarget
+        : undefined,
+    ...(typeof search === 'string' && search.trim() && {
+      OR: [
+        { post_title: { contains: search.trim() } },
+        { post_contents: { contains: search.trim() } },
+        { qnareply: { some: { reply_content: { contains: search.trim() } } } },
+      ],
+    }),
+  }
+}
 
-//       return posts
-//     } else if (searchType === 'content') {
-//       const posts = await prisma.branchpost.findMany({
-//         take: pageSize,
-//         skip: (page - 1) * pageSize,
-//         where: {
-//           OR: [
-//             {
-//               post_title: {
-//                 contains: searchText,
-//               },
-//             },
-//             {
-//               post_contents: {
-//                 contains: searchText,
-//               },
-//             },
-//           ],
-//         },
-//         orderBy: {
-//           post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//         },
-//       })
-
-//       return posts
-//     } else {
-//       const posts = await prisma.branchpost.findMany({
-//         take: pageSize,
-//         skip: (page - 1) * pageSize,
-//         orderBy: {
-//           post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//         },
-//       })
-
-//       return posts
-//     }
-//   }
-
-//   if (searchType === 'writer') {
-//     const posts = await prisma.branchpost.findMany({
-//       take: pageSize,
-//       skip: (page - 1) * pageSize,
-//       where: {
-//         branch_id,
-//         user_id: {
-//           contains: searchText,
-//         },
-//       },
-//       orderBy: {
-//         post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//       },
-//     })
-
-//     return posts
-//   } else if (searchType === 'content') {
-//     const posts = await prisma.branchpost.findMany({
-//       take: pageSize,
-//       skip: (page - 1) * pageSize,
-//       where: {
-//         branch_id,
-//         OR: [
-//           {
-//             post_title: {
-//               contains: searchText,
-//             },
-//           },
-//           {
-//             post_contents: {
-//               contains: searchText,
-//             },
-//           },
-//         ],
-//       },
-//       orderBy: {
-//         post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//       },
-//     })
-
-//     return posts
-//   } else {
-//     const posts = await prisma.branchpost.findMany({
-//       take: pageSize,
-//       skip: (page - 1) * pageSize,
-//       where: {
-//         branch_id,
-//       },
-//       orderBy: {
-//         post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//       },
-//     })
-
-//     return posts
-//   }
-// }
+// Match only the selected author's own reply, not every sibling on that question.
+export function getReplySearchConditions(params: QnaSearchParams): Prisma.qnareplyWhereInput {
+  const text = typeof params.search === 'string' ? params.search.trim() : ''
+  const qnapost = getQnaSearchConditions({ ...params, search: undefined })
+  if (!text) return { qnapost }
+  const match = { contains: text }
+  return {
+    qnapost,
+    OR: [
+      { reply_content: match },
+      { qnapost: { post_title: match } },
+      { qnapost: { post_contents: match } },
+    ],
+  }
+}

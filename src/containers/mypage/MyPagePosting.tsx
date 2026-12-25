@@ -32,7 +32,7 @@ const MyPagePosting = ({
           <ContentBoxCellContentTitle>회원 등급</ContentBoxCellContentTitle>
           <ContentBoxCellContent>{grade}</ContentBoxCellContent>
         </ContentBoxCellContentWrapper>
-        <Link href={`/board?searchType=writer&search=${user_id}`}>
+        <Link href={`/board?searchType=writer&search=${encodeURIComponent(user_id)}`}>
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>
               내가 작성한 글
@@ -41,7 +41,7 @@ const MyPagePosting = ({
           </ContentBoxClickableContentWrapper>
         </Link>
 
-        <Link href={`/board/qna/user/${user_id}`}>
+        <Link href={`/board/qna/user/${encodeURIComponent(user_id)}`}>
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>
               내가 작성한 질문
@@ -50,7 +50,7 @@ const MyPagePosting = ({
           </ContentBoxClickableContentWrapper>
         </Link>
 
-        <Link href={`/board/qna/reply/${user_id}`}>
+        <Link href={`/board/qna/reply/${encodeURIComponent(user_id)}`}>
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>
               내가 작성한 답변
