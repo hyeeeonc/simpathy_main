@@ -1,13 +1,15 @@
 import prisma from '@/libs/prisma'
-import { getServerSession } from 'next-auth'
+import getCurrentUser from '@/services/getCurrentUser'
 
 export async function POST(request: Request) {
-  const session = await getServerSession()
+  const currentUser = await getCurrentUser()
+  if (!currentUser) return new Response(null, { status: 401 })
+
   const { post_id, reply_content } = await request.json()
 
   const reply = await prisma.reply.create({
     data: {
-      user_id: session?.user.email,
+      user_id: currentUser.user_id,
       post_id: post_id,
       reply_content: reply_content,
       reply_upload_time: new Date(),

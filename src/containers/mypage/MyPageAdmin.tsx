@@ -11,11 +11,18 @@ import {
   ContentBoxClickableContentWrapper,
 } from '@/components/ContentBox'
 
-const MyPageAdmin = () => {
+const MyPageAdmin = ({ isOperator }: { isOperator: boolean }) => {
   return (
     <ContentBoxCellContainer>
       <ContentBoxCellTitle>관리자 페이지</ContentBoxCellTitle>
       <ContentBoxCellContentContainer>
+        {isOperator && (
+          <Link href="/admin/site-settings">
+            <ContentBoxClickableContentWrapper>
+              <ContentBoxCellContentTitle>사이트 설정</ContentBoxCellContentTitle>
+            </ContentBoxClickableContentWrapper>
+          </Link>
+        )}
         <Link href="/admin/manage">
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>게시판 관리</ContentBoxCellContentTitle>
@@ -37,14 +44,6 @@ const MyPageAdmin = () => {
         <Link href="/admin/branch">
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>지점 관리</ContentBoxCellContentTitle>
-          </ContentBoxClickableContentWrapper>
-        </Link>
-
-        <Link href="/admin/modal">
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              팝업 공지 관리
-            </ContentBoxCellContentTitle>
           </ContentBoxClickableContentWrapper>
         </Link>
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useWriteSession, WriteSessionDialog } from '@/containers/auth/WriteSessionDialog'
 import QuillNoSSRWrapper from './WysiwygEditor'
 import ReactQuill, { Quill } from 'react-quill'
 import { use, useEffect, useMemo, useRef, useState } from 'react'
@@ -106,7 +107,7 @@ const NoticeContainer = styled.div`
 `
 
 interface EditorComponentProps {
-  user_id?: string
+  notices: { qna: string; reviewVideo: string }
   grade_id?: number
   boards?: Board[]
   branches?: any[]
@@ -114,12 +115,13 @@ interface EditorComponentProps {
 }
 
 const EditorComponent = ({
-  user_id = '',
+  notices,
   grade_id = 0,
   boards = [],
   branches = [],
   board_id = 0,
 }: EditorComponentProps) => {
+  const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
   const [boardType, setBoardType] = useState(0)
 
   const quillInstance = useRef<ReactQuill>(null)
@@ -231,6 +233,8 @@ const EditorComponent = ({
   }
 
   const FileHandler = async (post_id: number) => {
+    if (selectedFiles.length === 0) return
+
     try {
       const uploadedUrls = []
       for (let i = 0; i < selectedFiles.length; i++) {
@@ -356,11 +360,21 @@ const EditorComponent = ({
           },
           body: JSON.stringify({
             board_id: selectedBoard,
-            user_id: user_id,
             post_title: title,
             post_contents: contents,
           }),
         })
+
+        if (handleUnauthorized(response)) {
+          setOffButton(false)
+          return
+        }
+
+        if (response.status === 403) {
+          alert('이 게시판에 글을 쓸 권한이 없습니다.')
+          setOffButton(false)
+          return
+        }
 
         if (response.ok) {
           const responseData = await response.json()
@@ -398,11 +412,21 @@ const EditorComponent = ({
           },
           body: JSON.stringify({
             branch_id: selectedBoard,
-            user_id: user_id,
             post_title: title,
             post_contents: contents,
           }),
         })
+
+        if (handleUnauthorized(response)) {
+          setOffButton(false)
+          return
+        }
+
+        if (response.status === 403) {
+          alert('이 게시판에 글을 쓸 권한이 없습니다.')
+          setOffButton(false)
+          return
+        }
 
         if (response.ok) {
           const responseData = await response.json()
@@ -450,11 +474,21 @@ const EditorComponent = ({
           body: JSON.stringify({
             post_qnatype: qnaType,
             post_qnatarget: qnaTarget,
-            user_id: user_id,
             post_title: title,
             post_contents: contents,
           }),
         })
+
+        if (handleUnauthorized(response)) {
+          setOffButton(false)
+          return
+        }
+
+        if (response.status === 403) {
+          alert('이 게시판에 글을 쓸 권한이 없습니다.')
+          setOffButton(false)
+          return
+        }
 
         if (response.ok) {
           const responseData = await response.json()
@@ -491,6 +525,7 @@ const EditorComponent = ({
 
   return (
     <>
+      {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <EditorHeaderConatier>
         {/* {grade_id >= 5 && ( */}
         <div className="flex h-[45px] w-max gap-4 mb-[10px]">
@@ -544,7 +579,7 @@ const EditorComponent = ({
         )} */}
         {boardType === 1 && (
           <>
-            <QnaNotice />
+            <QnaNotice text={notices.qna} />
             {/* <EditorQnaNoticeContainer>
               질문 게시판 운영에 관한 공지
               <br />
@@ -592,7 +627,7 @@ const EditorComponent = ({
           </>
         )}
         {boardType === 0 && selectedBoard === 14 && (
-          <AbsenceReviewVideoNotice />
+          <AbsenceReviewVideoNotice text={notices.reviewVideo} />
         )}
         {boardType === 0 && selectedBoard === 19 && (
           <>
