@@ -231,49 +231,14 @@ const QnaBoardTable = ({
   }
 
   const searchSubmit = () => {
-    if (
-      isAnswered === '' &&
-      qnaType === '' &&
-      qnaTarget === '' &&
-      search === ''
-    ) {
-      if (isAdmin) {
-        router.refresh()
-        router.push('/admin/qna')
-      } else {
-        router.refresh()
-        router.push('/board/qna')
-      }
-    }
+    const query = new URLSearchParams()
+    if (isAnswered) query.set('isAnswered', isAnswered)
+    if (qnaType) query.set('qnaType', qnaType)
+    if (qnaTarget) query.set('qnaTarget', qnaTarget)
+    if (search) query.set('search', search)
 
-    let addr = isAdmin ? '/admin/qna?' : '/board/qna?'
-
-    let flag = false
-    if (isAnswered !== '') {
-      flag = true
-      addr += `isAnswered=${isAnswered}`
-    }
-
-    if (qnaType !== '') {
-      if (flag) addr += `&`
-      else flag = true
-      addr += `qnaType=${qnaType}`
-    }
-
-    if (qnaTarget !== '') {
-      if (flag) addr += `&`
-      else flag = true
-      addr += `qnaTarget=${qnaTarget}`
-    }
-
-    if (search !== '') {
-      if (flag) addr += `&`
-      else flag = true
-      addr += `search=${search}`
-    }
-    router.refresh()
-    router.push(addr)
-    // location.reload()
+    const path = isAdmin ? '/admin/qna' : '/board/qna'
+    router.push(query.toString() ? `${path}?${query}` : path)
   }
 
   const handleKeyPress = (e: any): void => {
@@ -402,7 +367,7 @@ const QnaBoardTable = ({
                           }}
                           onMouseLeave={() => setTooltip(null)}
                           onClick={() => {
-                            window.location.href = `/board/qna/user/${post.original_user_id}`;
+                            window.location.href = `/board/qna/user/${encodeURIComponent(post.original_user_id)}`;
                           }}
                         >
                           {post?.user_id}

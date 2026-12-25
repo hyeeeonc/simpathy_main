@@ -1,6 +1,13 @@
+import getCurrentUser from '@/services/getCurrentUser'
 import prisma from '@/libs/prisma'
 
 export async function PUT(request: Request) {
+  const currentUser = await getCurrentUser()
+  if (!currentUser) return new Response(null, { status: 401 })
+  if (currentUser.grade_id !== 1 && currentUser.grade_id !== 2) {
+    return new Response(null, { status: 403 })
+  }
+
   const {
     user_ids, // 여러 user_id를 배열로 받습니다.
     grade_id, // 업데이트할 grade_id
