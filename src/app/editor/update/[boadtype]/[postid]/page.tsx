@@ -1,3 +1,6 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
+import { getQnaTypes } from '@/services/board/qnaTypes'
+import { getSiteContent } from '@/services/siteSettings'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import dynamic from 'next/dynamic'
@@ -31,7 +34,7 @@ const PostUpdatePage = async (props: any) => {
         })
       : board_type === 1
       ? await prisma.qnapost.findUnique({
-          where: { post_id },
+          where: { post_id, ...activeQuestionWhere },
         })
       : board_type === 2
       ? await prisma.branchpost.findUnique({
@@ -73,7 +76,8 @@ const PostUpdatePage = async (props: any) => {
     <div>
       <div className="w-full text-3xl font-bold mt-20 mb-[50px]">수정하기</div>
       <EditorComponent
-        user_id={currentUser?.user_id}
+        qnaTypes={await getQnaTypes()}
+        qnaNotice={(await getSiteContent()).notices.qna}
         grade_id={currentUser?.grade_id}
         board_id={boardId}
         boards={userBoards}

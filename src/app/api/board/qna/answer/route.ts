@@ -1,27 +1,30 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 
 export async function PUT(request: Request) {
-  try {
-    const user = await getCurrentUser()
-    const { post_id } = await request.json()
+  const user = await getCurrentUser()
+  if (!user || user.grade_id > 2) return new Response(null, { status: 403 })
 
-    if (user && user.grade_id <= 2) {
-      const post = await prisma.qnapost.update({
-        where: { post_id },
-        data: {
-          post_isAnswered: 1,
-          reserve_user_id: null,
-         },
-      })
-      if (!post) return new Response(null, { status: 404 })
-      return new Response(null, { status: 200 })
-    } else {
-      // 권한 x
-      return new Response(null, { status: 403 })
-    }
-  } catch (error) {
-    console.error('Error swapping category_order:', error)
-    return new Response(null, { status: 500 })
+  const body = await request.json().catch(() => null)
+  const post_id = body?.post_id
+  if (!Number.isInteger(post_id) || post_id < 1) {
+    return new Response(null, { status: 400 })
   }
+
+  const status = await prisma.$transaction(async tx => {
+    const question = await tx.qnapost.findUnique({
+      where: { post_id, ...activeQuestionWhere },
+      select: { post_id: true, user_id: true, user: { select: { grade_id: true } } },
+    })
+    if (!question) return 404
+
+    await tx.qnapost.updateMany({
+      where: { post_id, ...activeQuestionWhere, post_isAnswered: { not: 1 } },
+      data: { post_isAnswered: 1, reserve_user_id: null },
+    })
+    return 200
+  })
+
+  return new Response(null, { status })
 }

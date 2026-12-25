@@ -1,3 +1,5 @@
+import { getQnaTypes } from '@/services/board/qnaTypes'
+import { getSiteContent } from '@/services/siteSettings'
 // import EditorComponent from '@/containers/editor/EditoerComponent'
 import getCurrentUser from '@/services/getCurrentUser'
 import prisma from '@/libs/prisma'
@@ -44,7 +46,8 @@ const Editor = async (props: any) => {
     <div>
       <div className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</div>
       <EditorComponent
-        user_id={currentUser?.user_id}
+        qnaTypes={await getQnaTypes()}
+        notices={(await getSiteContent()).notices}
         grade_id={currentUser?.grade_id}
         board_id={boardParamHandler()}
         boards={userBoards}
