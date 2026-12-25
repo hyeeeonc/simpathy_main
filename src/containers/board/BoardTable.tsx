@@ -1,33 +1,13 @@
 'use client'
 
-import { ChangeEvent, useEffect, useState } from 'react'
 import styled from 'styled-components'
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
-import { Select, Option, Input, Button } from '@material-tailwind/react'
 import Link from 'next/link'
-import { useMediaQuery } from 'react-responsive'
-import { useRouter } from 'next/navigation'
 
 const BoardTableContainer = styled.table`
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
   table-layout: fixed;
-`
-
-const BoardSearchContainer = styled.div`
-  width: 100%;
-  gap: 20px;
-  margin-bottom: 20px;
-  display: flex;
-
-  @media (max-width: 767px) {
-    flex-direction: column;
-
-    padding-bottom: 20px;
-
-    border-bottom: 3px solid #ddd;
-  }
 `
 
 const BoardTableHeader = styled.thead`
@@ -152,74 +132,13 @@ const BoardTableMobileNoticeIndicater = styled.div`
 const BoardTable = ({
   isAdmin = false,
   posts,
-  board_id,
 }: {
   isAdmin?: boolean
   posts: any[]
-  board_id: number
 }) => {
-  const router = useRouter()
-  const [search, setSearch] = useState('')
-  const [searchType, setSearchType] = useState('')
-
-  const handleSearch = (e: ChangeEvent<HTMLInputElement>) => {
-    setSearch(e.target.value)
-  }
-
-  const handleSearchType = (e: any) => {
-    setSearchType(e)
-  }
-
-  const searchSubmit = () => {
-    if (search === '' || searchType === '') {
-      alert('검색어를 입력해주세요.')
-      return
-    }
-    const query = new URLSearchParams({ search, searchType })
-    const path = board_id === 0 ? '/board' : `/board/${board_id}`
-    router.push(`${path}?${query}`)
-  }
-
-  const handleKeyPress = (e: any): void => {
-    if (e.key === 'Enter') {
-      searchSubmit()
-    }
-  }
-
-  const isDesktop: boolean = useMediaQuery({
-    query: '(min-width:768px)',
-  })
-  const isMobile: boolean = useMediaQuery({
-    query: '(max-width:767px)',
-  })
-
   return (
     <>
-      <BoardSearchContainer>
-        {!isAdmin && (
-          <>
-            <Select label="검색 범위" onChange={handleSearchType}>
-              <Option value="content">글 + 제목</Option>
-              <Option value="writer">작성자</Option>
-            </Select>
-            <Input
-              label="검색"
-              onChange={handleSearch}
-              onKeyPress={handleKeyPress}
-              icon={
-                <MagnifyingGlassIcon
-                  className="h-5 w-5 cursor-pointer"
-                  onClick={searchSubmit}
-                />
-              }
-              crossOrigin={undefined}
-            />
-          </>
-        )}
-      </BoardSearchContainer>
-      {isDesktop && (
-        <>
-          <BoardTableContainer>
+      <BoardTableContainer className="hidden mob:table">
             <BoardTableHeader>
               <tr>
                 <BoardTableHead style={{ width: '5%' }}>번호</BoardTableHead>
@@ -263,7 +182,7 @@ const BoardTable = ({
                     ) : (
                       <BoardTableWriter>
                         <Link
-                          href={`/board?search=${post?.user_id}&searchType=writer`}
+                          href={`/board?search=${encodeURIComponent(post.user_id)}&searchType=writer`}
                         >
                           {post?.user_id}
                         </Link>
@@ -275,13 +194,10 @@ const BoardTable = ({
                 </tr>
               ))}
             </tbody>
-          </BoardTableContainer>
-        </>
-      )}
-      {isMobile && (
-        <BoardTableMobileContainer>
+      </BoardTableContainer>
+      <BoardTableMobileContainer className="mob:hidden">
           {posts.map((post: any, index: number) => (
-            <Link href={
+            <Link key={post.post_id} href={
                 isAdmin
                   ? `/admin/notice/${post?.post_id}`
                   : `/board/${post?.board_id}/${post?.post_id}`
@@ -320,8 +236,7 @@ const BoardTable = ({
               </BoardTableMobileItemContainer>
             </Link>
           ))}
-        </BoardTableMobileContainer>
-      )}
+      </BoardTableMobileContainer>
     </>
   )
 }

@@ -1,7 +1,9 @@
+import BoardPageLayout from '@/containers/board/BoardPageLayout'
 import { formatSeoulDate } from '@/utils/date'
 import { withReplyCounts } from '@/services/board/replyCounts'
 import BoardTable from '@/containers/board/BoardTable'
-import prisma from '@/libs/prisma'
+import getCurrentUser from '@/services/getCurrentUser'
+import { getBoardPermissions } from '@/services/grades'
 import { getPaginatedPosts } from '@/services/board/pagination'
 import BoardPagination from '@/containers/board/BoardPagination'
 import { getPageNumber } from '@/services/board/pageNumber'
@@ -9,37 +11,15 @@ import { getPageNumber } from '@/services/board/pageNumber'
 const BoardPage = async (props: any) => {
   const pageSize = 15 // 한 페이지당 노출할 post 개수
 
+  const user = await getCurrentUser()
+  if (!user) return <div>로그인이 필요합니다.</div>
+  const permissions = await getBoardPermissions(user.grade_id)
   const page = getPageNumber(props.searchParams.page, pageSize)
 
-  const searchText = props.searchParams.search
-  const searchType = props.searchParams.searchType
-  let { posts, totalPost } = await getPaginatedPosts(
-    0,
-    page,
-    pageSize,
-    searchText,
-    searchType,
+  const { posts, totalPost } = await getPaginatedPosts(
+    0, page, pageSize, permissions, props.searchParams.search, props.searchParams.searchType,
   )
   const totalPage = Math.ceil(totalPost / pageSize)
-
-  if (page === 1) {
-    const noticePosts = await prisma.post.findMany({
-      where: { isNotice: true },
-      orderBy: {
-        post_upload_time: 'desc',
-      },
-    })
-
-    // 중복된 id 확인을 위해 Set 사용
-    const postIds = new Set(noticePosts.map(post => post.post_id))
-
-    // 중복된 id를 가지는 noticePosts 필터링
-    posts = posts.filter(post => !postIds.has(post.post_id))
-
-    // 중복된 id를 제거한 noticePosts를 posts 배열에 추가
-    posts.unshift(...noticePosts)
-  }
-
   const postsWithReplyCount = await withReplyCounts(posts, 'general')
 
   const formattedPosts = postsWithReplyCount.map(post => ({
@@ -48,22 +28,17 @@ const BoardPage = async (props: any) => {
   }))
 
   return (
-    <>
-      <div className="w-full mt-20">
-        <div className="text-sky-800 text-3xl font-bold mb-[100px]">
-          전체 게시글
+    <BoardPageLayout title="전체 게시글">
+      {posts.length === 0 && (
+        <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
+          등록된 게시글이 없습니다.
         </div>
-        {posts.length === 0 && (
-          <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-            등록된 게시글이 없습니다.
-          </div>
-        )}
-        {posts.length !== 0 && (
-          <BoardTable posts={formattedPosts} board_id={0} />
-        )}
-        <BoardPagination page={page} totalPage={totalPage} />
-      </div>
-    </>
+      )}
+      {posts.length !== 0 && (
+        <BoardTable posts={formattedPosts} />
+      )}
+      <BoardPagination page={page} totalPage={totalPage} />
+    </BoardPageLayout>
   )
 }
 

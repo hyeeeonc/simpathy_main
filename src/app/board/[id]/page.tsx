@@ -1,3 +1,4 @@
+import BoardPageLayout from '@/containers/board/BoardPageLayout'
 import { notFound } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
 import { formatSeoulDate } from '@/utils/date'
@@ -36,36 +37,10 @@ const BoardPage = async (props: any) => {
 
   const canWrite = permissions.canWrite(currentBoard)
 
-  const searchText = props.searchParams.search
-  const searchType = props.searchParams.searchType
-  let { posts, totalPost } = await getPaginatedPosts(
-    board_id,
-    page,
-    pageSize,
-    searchText,
-    searchType,
+  const { posts, totalPost } = await getPaginatedPosts(
+    board_id, page, pageSize, permissions, props.searchParams.search, props.searchParams.searchType,
   )
   const totalPage = Math.ceil(totalPost / pageSize)
-
-
-  if (page === 1) {
-    const noticePosts = await prisma.post.findMany({
-      where: { isNotice: true },
-      orderBy: {
-        post_upload_time: 'desc',
-      },
-    })
-
-    // 중복된 id 확인을 위해 Set 사용
-    const postIds = new Set(noticePosts.map(post => post.post_id))
-
-    // 중복된 id를 가지는 noticePosts 필터링
-    posts = posts.filter(post => !postIds.has(post.post_id))
-
-    // 중복된 id를 제거한 noticePosts를 posts 배열에 추가
-    posts.unshift(...noticePosts)
-  }
-
   const postsWithReplyCount = await withReplyCounts(posts, 'general')
 
   const formattedPosts = postsWithReplyCount.map(post => ({
@@ -74,25 +49,20 @@ const BoardPage = async (props: any) => {
   }))
 
   return (
-    <>
-      <div className="w-full mt-20">
-        <div className="text-sky-800 text-3xl font-bold mb-[100px]">
-          {currentBoard.board_name}
+    <BoardPageLayout title={currentBoard.board_name}>
+      {canWrite && (
+        <BoardWriteButton board_id={board_id} />
+      )}
+      {posts.length === 0 && (
+        <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
+          등록된 게시글이 없습니다.
         </div>
-        {canWrite && (
-          <BoardWriteButton board_id={board_id} />
-        )}
-        {posts.length === 0 && (
-          <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-            등록된 게시글이 없습니다.
-          </div>
-        )}
-        {posts.length !== 0 && (
-          <BoardTable posts={formattedPosts} board_id={board_id} />
-        )}
-        <BoardPagination page={page} totalPage={totalPage} />
-      </div>
-    </>
+      )}
+      {posts.length !== 0 && (
+        <BoardTable posts={formattedPosts} />
+      )}
+      <BoardPagination page={page} totalPage={totalPage} />
+    </BoardPageLayout>
   )
 }
 
