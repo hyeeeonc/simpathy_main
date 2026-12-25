@@ -1,171 +1,90 @@
 'use client'
 
-import { Branch } from '@/types/branch'
-import { useEffect, useState } from 'react'
-import styled from 'styled-components'
-import {
-  ContentBoxCellContainer,
-  ContentBoxCellContentContainer,
-  ContentBoxCellTitle,
-  ContentBoxCellContentWrapper,
-  ContentBoxCellContentTitle,
-  ContentBoxCellContent,
-  ContentBoxClickableContentWrapper,
-} from '@/components/ContentBox'
-import AdminBranchUpdate from './AdminBranchUpdate'
+import { Button, Input } from '@material-tailwind/react'
+import { ContentBoxCellContainer, ContentBoxCellContentContainer, ContentBoxSectionTitle } from '@/components/ContentBox'
 
-const AdminMainContainer = styled.div``
+import type { Branch } from '@/types/branch'
+import { useRouter } from 'next/navigation'
+import { useState, type FormEvent } from 'react'
 
-const AdminMainItems = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
+function BranchForm({ branch, onDone }: { branch?: Branch; onDone: (message: string) => void }) {
+  const [name, setName] = useState(branch?.branch_name ?? '')
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
 
-  width: calc(25% - 20px);
-  margin: 10px;
-  height: 200px;
-
-  border: 1px solid black;
-
-  cursor: pointer;
-`
-
-const AdminMenuConatiner = styled.div`
-  width: 100%;
-
-  display: flex;
-  align-items: center;
-
-  border-bottom: 2px solid lightgray;
-`
-
-const AdminMenuItems = styled.div`
-  color: black;
-  font-size: 1rem;
-  cursor: pointer;
-  margin: 20px;
-  box-sizing: border-box;
-  transition: all 0.3s ease-in-out;
-
-  &:hover {
-    color: rgb(30 58 138);
-    box-shadow: 0px 2px 0px 0px rgb(30 58 138);
-  }
-`
-
-const AdminBranch = () => {
-  const [branches, setBranches] = useState<Branch[]>()
-  const [modalBranch, setModalBranch] = useState<Branch>()
-  const [isOpen, setIsOpen] = useState<boolean>(false)
-
-  const getBranchData = async () => {
-    const res = await fetch(`/api/branch/getBranchAll`, { cache: 'no-store' })
-    const data = await res.json()
-    const filteredData = data.filter(
-      (item: Branch) => item.branch_name !== '운영자',
-    )
-    setBranches(filteredData)
+  async function change(method: 'POST' | 'PUT' | 'DELETE') {
+    const url = method === 'POST' ? 'addBranch' : method === 'PUT' ? 'updateBranch' : 'deleteBranch'
+    setBusy(true)
+    setStatus('')
+    try {
+      const response = await fetch(`/api/branch/${url}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ branch_id: branch?.branch_id, branch_name: name }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) {
+        setStatus(result?.message ?? '지점 변경 중 문제가 발생했습니다.')
+        return
+      }
+      if (method === 'POST') setName('')
+      onDone(method === 'DELETE' ? '지점을 삭제했습니다.' : '지점 이름을 저장했습니다.')
+    } catch {
+      setStatus('지점 변경 중 문제가 발생했습니다.')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const onClose = () => {
-    setIsOpen(false)
-    getBranchData()
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void change(branch ? 'PUT' : 'POST')
   }
 
-  const modalHandler = (branch: Branch) => {
-    setModalBranch(branch)
-    setIsOpen(true)
+  function remove() {
+    if (branch && window.confirm(`‘${branch.branch_name}’ 지점을 삭제할까요?`)) void change('DELETE')
   }
-
-  useEffect(() => {
-    getBranchData()
-  }, [])
 
   return (
-    <AdminMainContainer>
-      {branches?.map((branch, index) => (
-        <ContentBoxCellContainer
-          style={{
-            marginTop: '10px',
-            padding: '5px 10px',
-          }}
-        >
-          <ContentBoxClickableContentWrapper
-            style={{
-              color: '#797b84',
-              display: 'flex',
-              padding: '20px',
-              // justifyContent: 'center',
-            }}
-            onClick={() => modalHandler(branch)}
-          >
-            <ContentBoxCellTitle
-              style={{
-                color: 'black',
-              }}
-            >
-              {branch.branch_name}
-            </ContentBoxCellTitle>
-            수정하기
-          </ContentBoxClickableContentWrapper>
-          {/* <ContentBoxCellContentContainer>
-            <ContentBoxCellContentWrapper>
-              <ContentBoxCellContentTitle>현재 교재</ContentBoxCellContentTitle>
-              <ContentBoxCellContent>
-                {branch.branch_textbook}
-              </ContentBoxCellContent>
-            </ContentBoxCellContentWrapper>
-
-            <ContentBoxCellContentWrapper>
-              <ContentBoxCellContentTitle>
-                총 페이지 수
-              </ContentBoxCellContentTitle>
-              <ContentBoxCellContent>
-                {branch.branch_textbook_total}p
-              </ContentBoxCellContent>
-            </ContentBoxCellContentWrapper>
-
-            <ContentBoxCellContentWrapper>
-              <ContentBoxCellContentTitle>
-                진도 페이지
-              </ContentBoxCellContentTitle>
-              <ContentBoxCellContent>
-                {branch.branch_textbook_now}p
-              </ContentBoxCellContent>
-            </ContentBoxCellContentWrapper>
-
-            <ContentBoxCellContentWrapper>
-              <ContentBoxCellContentTitle>
-                예습 페이지
-              </ContentBoxCellContentTitle>
-              <ContentBoxCellContent>
-                {branch.branch_textbook_preview}p
-              </ContentBoxCellContent>
-            </ContentBoxCellContentWrapper>
-
-            <ContentBoxCellContentWrapper>
-              <ContentBoxCellContentTitle>진도 지문</ContentBoxCellContentTitle>
-              <ContentBoxCellContent>
-                {branch.branch_text_now}
-              </ContentBoxCellContent>
-            </ContentBoxCellContentWrapper>
-
-            <ContentBoxCellContentWrapper>
-              <ContentBoxCellContentTitle>예습 지문</ContentBoxCellContentTitle>
-              <ContentBoxCellContent>
-                {branch.branch_text_preview}
-              </ContentBoxCellContent>
-            </ContentBoxCellContentWrapper>
-          </ContentBoxCellContentContainer> */}
-        </ContentBoxCellContainer>
-      ))}
-      <AdminBranchUpdate
-        onClose={onClose}
-        branch={modalBranch}
-        isOpen={isOpen}
-      />
-    </AdminMainContainer>
+    <form onSubmit={submit} className={`flex flex-wrap items-center justify-end gap-3 py-4${branch ? '' : ' mx-5'}`}>
+      <div className="min-w-0 flex-auto basis-60">
+        <Input label={branch ? '지점 이름' : '새 지점 이름'}
+          aria-label={branch ? `${branch.branch_name} 지점 이름` : '새 지점 이름'}
+          value={name} disabled={busy} maxLength={50} required crossOrigin={undefined}
+          onChange={event => setName(event.target.value)} />
+      </div>
+      <div className="flex items-center gap-2">
+        <Button type="submit" variant="outlined" disabled={busy || !name.trim()}>{branch ? '이름 저장' : '지점 추가'}</Button>
+        {branch && <Button type="button" variant="outlined" disabled={busy} onClick={remove}>삭제</Button>}
+      </div>
+      {status && <span className="w-full text-sm" role="status">{status}</span>}
+    </form>
   )
 }
 
-export default AdminBranch
+export default function AdminBranch({ branches }: { branches: Branch[] }) {
+  const router = useRouter()
+  const [status, setStatus] = useState('')
+
+  function refresh(message: string) {
+    setStatus(message)
+    router.refresh()
+  }
+
+  return (
+    <ContentBoxCellContainer>
+      <ContentBoxCellContentContainer>
+        <ContentBoxSectionTitle>지점 편집</ContentBoxSectionTitle>
+        <p className="mb-4 px-5 text-sm text-gray-700">회원이나 상담 기록이 연결된 지점은 삭제할 수 없습니다.</p>
+        {status && <p className="mb-3 px-5 text-sm" role="status">{status}</p>}
+        <div className="mx-5 divide-y divide-solid divide-[#ddd] border-y border-solid border-[#ddd]">
+          {branches.map(branch => (
+            <BranchForm key={`${branch.branch_id}:${branch.branch_name}`} branch={branch} onDone={refresh} />
+          ))}
+        </div>
+        <ContentBoxSectionTitle spaced>새 지점 등록</ContentBoxSectionTitle>
+        <BranchForm onDone={refresh} />
+      </ContentBoxCellContentContainer>
+    </ContentBoxCellContainer>
+  )
+}

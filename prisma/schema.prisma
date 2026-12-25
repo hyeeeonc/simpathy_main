@@ -8,20 +8,6 @@ datasource db {
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
-model attend {
-  attend_id   Int      @id @default(autoincrement())
-  user_id     String   @db.VarChar(50)
-  attend_type Int
-  attend_time DateTime @db.DateTime(0)
-  branch_id   Int
-  branch      branch   @relation(fields: [branch_id], references: [branch_id], onUpdate: Restrict, map: "FK_attend_branch_id_branch_branch_id")
-  user        user     @relation(fields: [user_id], references: [user_id], onUpdate: Restrict, map: "FK_attend_user_id_user_user_id")
-
-  @@index([branch_id], map: "FK_attend_branch_id_branch_branch_id")
-  @@index([user_id], map: "FK_attend_user_id_user_user_id")
-}
-
-/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model board {
   board_id         Int      @id @default(autoincrement())
   board_name       String   @db.VarChar(50)
@@ -29,6 +15,8 @@ model board {
   board_write_auth Int
   category_id      Int
   board_order      Int
+  comments_enabled Boolean   @default(true)
+  makeup_type      String?   @unique @db.VarChar(12)
   category         category @relation(fields: [category_id], references: [category_id], onUpdate: Restrict, map: "FK_board_category_id_category_category_id")
   post             post[]
 
@@ -39,8 +27,6 @@ model board {
 model branch {
   branch_id   Int          @id @default(autoincrement())
   branch_name String       @db.VarChar(50)
-  attend      attend[]
-  branchpost  branchpost[]
   consulting  consulting[]
   user        user[]
 }
@@ -86,9 +72,11 @@ model file {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model grade {
-  grade_id   Int    @id
-  grade_name String @db.VarChar(50)
-  user       user[]
+  grade_id    Int    @id
+  grade_name  String @db.VarChar(50)
+  grade_order Int    @default(0)
+  grade_level Int    @default(6)
+  user        user[]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -118,9 +106,8 @@ model user {
   user_parent_phone String?      @db.VarChar(50)
   grade_id          Int
   branch_id         Int
-  attend            attend[]
-  branchpost        branchpost[]
   consulting        consulting[]
+  notification      notification[]
   post              post[]
   qnapost           qnapost[]
   qnareply          qnareply[]
@@ -142,39 +129,15 @@ model post {
   post_upload_time DateTime  @db.DateTime(0)
   post_update_time DateTime? @db.DateTime(0)
   isNotice         Boolean?  @default(false)
+  makeup_confirmed Boolean   @default(false)
   file             file[]
   board            board     @relation(fields: [board_id], references: [board_id], onUpdate: Restrict, map: "FK_post_board_id_board_board_id")
   user             user      @relation(fields: [user_id], references: [user_id], onUpdate: Restrict, map: "FK_post_user_id_user_user_id")
   reply            reply[]
+  notification     notification[]
 
   @@index([board_id], map: "FK_post_board_id_board_board_id")
   @@index([user_id], map: "FK_post_user_id_user_user_id")
-}
-
-model branchfile {
-  file_id    Int        @id @default(autoincrement())
-  post_id    Int
-  file_name  String     @db.VarChar(100)
-  file_addr  String     @db.VarChar(1000)
-  branchpost branchpost @relation(fields: [post_id], references: [post_id], onDelete: Cascade, onUpdate: NoAction, map: "branchfile_ibfk_1")
-
-  @@index([post_id], map: "post_id")
-}
-
-model branchpost {
-  post_id          Int          @id @default(autoincrement())
-  branch_id        Int
-  user_id          String       @db.VarChar(50)
-  post_title       String       @db.VarChar(100)
-  post_contents    String       @db.Text
-  post_upload_time DateTime     @db.DateTime(0)
-  post_update_time DateTime?    @db.DateTime(0)
-  branchfile       branchfile[]
-  branch           branch       @relation(fields: [branch_id], references: [branch_id], onDelete: Cascade, onUpdate: NoAction, map: "branchpost_ibfk_1")
-  user             user         @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "branchpost_ibfk_2")
-
-  @@index([branch_id], map: "branch_id")
-  @@index([user_id], map: "user_id")
 }
 
 model qnapost {
@@ -188,10 +151,13 @@ model qnapost {
   post_upload_time DateTime   @db.DateTime(0)
   post_update_time DateTime?  @db.DateTime(0)
   reserve_user_id  String?    @db.VarChar(50)
+  is_archived      Boolean    @default(false)
   user             user       @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "user_id_fk")
   qnareply         qnareply[]
+  notification     notification[]
 
   @@index([user_id], map: "user_id_fk")
+  @@index([is_archived, post_upload_time, post_id])
 }
 
 model qnareply {
@@ -218,45 +184,43 @@ model modal {
   modal_is_active Boolean
 }
 
-model attend_snapshot {
-  id                BigInt                 @id @default(autoincrement())
-  attend_date       DateTime               @db.Date
-  branch_id         Int
-  user_id           String                 @db.VarChar(64)
-  user_name         String                 @db.VarChar(64)
-  user_phone        String?                @db.VarChar(32)
-  user_parent_phone String?                @db.VarChar(32)
-  grade_id          Int?
-  status            attend_snapshot_status
-  note              String?                @db.VarChar(255)
-  created_at        DateTime?              @default(now()) @db.DateTime(0)
-  updated_at        DateTime?              @default(now()) @db.DateTime(0)
+model notification {
+  notification_id Int               @id @default(autoincrement())
+  recipient_id    String            @db.VarChar(50)
+  kind            notification_kind
+  post_id         Int?
+  qna_post_id     Int?
+  created_at      DateTime          @default(now()) @db.DateTime(3)
+  read_at         DateTime?         @db.DateTime(3)
+  recipient       user              @relation(fields: [recipient_id], references: [user_id], onDelete: Cascade)
+  post            post?             @relation(fields: [post_id], references: [post_id], onDelete: Cascade)
+  qnapost         qnapost?          @relation(fields: [qna_post_id], references: [post_id], onDelete: Cascade)
 
-  @@unique([attend_date, branch_id, user_id], map: "unique_attend")
+  @@unique([recipient_id, post_id])
+  @@index([recipient_id, notification_id])
+  @@index([recipient_id, read_at])
+  @@index([post_id])
+  @@index([qna_post_id])
 }
 
-model attend_summary {
-  id                 BigInt    @id @default(autoincrement())
-  attend_date        DateTime  @db.Date
-  branch_id          Int
-  refund             Int?      @default(0)
-  newcomer           Int?      @default(0)
-  reregister         Int?      @default(0)
-  branch_move        Int?      @default(0)
-  special_note       String?   @db.Text
-  newcomer_student   String?   @db.Text
-  absent_student     String?   @db.Text
-  refund_student     String?   @db.Text
-  branch_move_detail String?   @db.Text
-  created_at         DateTime? @default(now()) @db.DateTime(0)
-  updated_at         DateTime? @default(now()) @db.DateTime(0)
-
-  @@unique([attend_date, branch_id], map: "unique_summary")
+enum notification_kind {
+  POST
+  QNA_REPLY
+  QNA_ANSWERED
+  QNA_REOPENED
 }
 
-enum attend_snapshot_status {
-  O
-  O_VIDEO
-  O_OTHER_BRANCH
-  X
+model site_setting {
+  setting_key String @id @db.VarChar(32)
+  value       Json
+}
+
+model landing_image {
+  slot         String   @db.VarChar(16)
+  device       String   @db.VarChar(8)
+  content_type String   @db.VarChar(16)
+  content      Bytes    @db.LongBlob
+  updated_at   DateTime @db.DateTime(3)
+
+  @@id([slot, device])
 }

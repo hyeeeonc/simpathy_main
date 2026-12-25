@@ -1,6 +1,13 @@
+import getCurrentUser from '@/services/getCurrentUser'
 import prisma from '@/libs/prisma'
 
 export async function PUT(request: Request) {
+  const currentUser = await getCurrentUser()
+  if (!currentUser) return new Response(null, { status: 401 })
+  if (currentUser.grade_id !== 1 && currentUser.grade_id !== 2) {
+    return new Response(null, { status: 403 })
+  }
+
   const {
     user_id,
     user_name,
