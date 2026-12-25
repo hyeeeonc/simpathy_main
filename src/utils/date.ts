@@ -58,3 +58,28 @@ export const getTimeDiffText = (
 }
 
 export { dayjs }
+
+const seoulDateTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+export function formatSeoulDate(
+  value: Date | string | null | undefined,
+  includeTime = false,
+) {
+  if (value == null) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    seoulDateTime.formatToParts(date).map(({ type, value }) => [type, value]),
+  )
+  const formattedDate = `${year}.${month}.${day}`
+  return includeTime ? `${formattedDate} ${hour}:${minute}` : formattedDate
+}

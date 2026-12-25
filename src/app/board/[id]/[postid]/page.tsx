@@ -1,3 +1,7 @@
+import { notFound } from 'next/navigation'
+import { getBoardPermissions } from '@/services/grades'
+import { getSiteContent } from '@/services/siteSettings'
+import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
 import 'react-quill/dist/quill.snow.css'
 import '../../../../styles/post.css'
@@ -15,6 +19,7 @@ import { AbsenceMakeupClassNotice, AbsenceReviewVideoNotice } from '@/containers
 const PostPage = async (props: any) => {
   const post_id = Number(props.params.postid)
   const board_id = Number(props.params.id)
+  if (![board_id, post_id].every(id => Number.isSafeInteger(id) && id > 0)) notFound()
   const currentUser = await getCurrentUser()
   const currentPost = await prisma.post.findUnique({
     where: { post_id },
@@ -24,12 +29,12 @@ const PostPage = async (props: any) => {
     where: { board_id },
   })
 
-  const currentReply = await prisma.reply.findMany({
+  const currentReply = currentBoard?.comments_enabled ? await prisma.reply.findMany({
     where: { post_id },
     orderBy: {
       reply_upload_time: 'asc',
     },
-  })
+  }) : []
 
   const currentFiles = await prisma.file.findMany({
     where: { post_id },
@@ -39,31 +44,16 @@ const PostPage = async (props: any) => {
     return <div>존재하지 않는 게시물입니다.</div>
   }
 
+  const permissions = currentUser ? await getBoardPermissions(currentUser.grade_id) : null
   if (
     !currentUser ||
     currentUser.grade_id === undefined ||
-    currentUser.grade_id > currentBoard.board_read_auth
+    !permissions?.allows(currentBoard.board_read_auth)
   ) {
     return <div>권한이 없습니다.</div>
   }
 
-  // posts를 순회하면서 날짜를 변경하고 포맷팅
-
-  // Prisma에서 받아온 날짜 데이터를 JavaScript Date 객체로 변환
-  const uploadTime = new Date(currentPost.post_upload_time)
-
-  // 한국 표준시로 변경 (UTC+9)
-  const koreanTime = new Date(uploadTime.getTime())
-
-  // 날짜를 'yyyy.mm.dd hh.mm.ss' 형식의 문자열로 변환
-  const formattedDate =
-    `${koreanTime.getFullYear()}.${(koreanTime.getMonth() + 1)
-      .toString()
-      .padStart(2, '0')}.${koreanTime.getDate().toString().padStart(2, '0')} ` +
-    `${koreanTime.getHours().toString().padStart(2, '0')}:${koreanTime
-      .getMinutes()
-      .toString()
-      .padStart(2, '0')}`
+  const formattedDate = formatSeoulDate(currentPost.post_upload_time, true)
 
   return (
     <>
@@ -85,7 +75,7 @@ const PostPage = async (props: any) => {
         </div>
         <FileList files={currentFiles} />
           {board_id === 14 && (
-            <AbsenceReviewVideoNotice />
+            <AbsenceReviewVideoNotice text={(await getSiteContent()).notices.reviewVideo} />
           )}
           {board_id === 19 && (
             <AbsenceMakeupClassNotice />
@@ -95,7 +85,7 @@ const PostPage = async (props: any) => {
           dangerouslySetInnerHTML={{ __html: currentPost.post_contents }}
         />
 
-        {board_id !== 11 && (
+        {currentBoard.comments_enabled && (
           <>
             <div className="text-sky-800 text-xl font-bold my-[20px]">댓글</div>
             <ReplyList
@@ -107,7 +97,7 @@ const PostPage = async (props: any) => {
           </>
         )}
       </div>
-      <div className="flex justify-end items-center w-full my-[20px]">
+      <div className="flex flex-wrap justify-end items-center gap-y-2 w-full my-[20px]">
         {currentUser.grade_id === 1 && (
           <PostNoticeButton
             post_id={post_id}

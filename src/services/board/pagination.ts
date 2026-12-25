@@ -1,99 +1,74 @@
 import prisma from '@/libs/prisma'
-import { post } from '@prisma/client' // Prisma에서 생성된 Post 타입 가져오기
+import type { Prisma } from '@prisma/client'
+import type { getBoardPermissions } from '@/services/grades'
 
-/**
- * 공통 조건 생성 함수
- */
-function buildConditions(
-  board_id: number,
-  searchText: string | undefined,
-  searchType: string | undefined,
-): object {
-  if (searchType === 'fornotice') {
-    return {
-      board_id,
-      user_id: '(알 수 없음)', // user_id가 "(알 수 없음)"인 데이터만 포함
-    }
-  }
+type Permissions = Awaited<ReturnType<typeof getBoardPermissions>>
+
+const listFields = {
+  post_id: true, board_id: true, post_title: true,
+  user_id: true, post_upload_time: true, isNotice: true,
+} satisfies Prisma.postSelect
+
+export function activePosts(permissions: Permissions): Prisma.postWhereInput {
   return {
-    NOT: {
-      user_id: '(알 수 없음)', // user_id가 "(알 수 없음)"인 데이터를 제외
-    },
-    ...(board_id !== 0 && { board_id }), // board_id가 0이 아닐 때만 추가
-    ...(searchType === 'writer' && {
-      user_id: { contains: searchText }, // 작성자 검색
-    }),
-    ...(searchType === 'content' && {
-      OR: [
-        { post_title: { contains: searchText } }, // 제목 검색
-        { post_contents: { contains: searchText } }, // 내용 검색
-      ],
-    }),
+    user_id: { not: '(알 수 없음)' },
+    board: { ...permissions.where('board_read_auth') },
   }
 }
 
-/**
- * 게시글 페이지네이션 함수
- */
-export async function pagination(
-  board_id: number,
-  page: number,
-  pageSize: number,
-  searchText: string | undefined,
-  searchType: string | undefined,
-): Promise<post[]> {
-  const conditions = buildConditions(board_id, searchText, searchType) // 조건 생성
-
-  const posts = await prisma.post.findMany({
-    where: conditions,
-    take: pageSize,
-    skip: (page - 1) * pageSize,
-    orderBy: {
-      post_upload_time: 'desc', // 최신순 정렬
+export function getNotices(permissions: Permissions | null) {
+  return prisma.post.findMany({
+    where: {
+      ...(permissions ? activePosts(permissions) : {
+        user_id: { not: '(알 수 없음)' },
+      }),
+      isNotice: true,
     },
+    select: listFields,
+    orderBy: { post_id: 'desc' },
   })
-
-  return posts
 }
 
-/**
- * 게시글 총 개수 반환 함수
- */
-export async function getTotalPostCount(
-  board_id: number,
-  searchText: string | undefined,
-  searchType: string | undefined,
-): Promise<number> {
-  const conditions = buildConditions(board_id, searchText, searchType) // 조건 생성
-
-  const totalCount = await prisma.post.count({
-    where: conditions,
-  })
-
-  return totalCount
-}
-
-/**
- * 페이지네이션 및 총 게시글 개수를 함께 반환하는 함수
- */
 export async function getPaginatedPosts(
-  board_id: number,
+  boardId: number,
   page: number,
   pageSize: number,
-  searchText: string | undefined,
-  searchType: string | undefined,
-): Promise<{ totalPost: number; posts: post[] }> {
-  const totalPost = await getTotalPostCount(board_id, searchText, searchType)
-  const posts = await pagination(
-    board_id,
-    page,
-    pageSize,
-    searchText,
-    searchType,
-  )
-
-  return {
-    totalPost,
-    posts,
+  permissions: Permissions,
+  search: unknown,
+  searchType: unknown,
+) {
+  // Only the admin archive calls getArchivedNotices. URL parameters cannot select it.
+  const where: Prisma.postWhereInput = {
+    AND: [
+      activePosts(permissions),
+      boardId ? { board_id: boardId } : {},
+      typeof search !== 'string' || !search ? {} :
+        searchType === 'writer' ? { user_id: { contains: search } } :
+        searchType === 'content' ? { OR: [
+          { post_title: { contains: search } }, { post_contents: { contains: search } },
+        ] } : {},
+    ],
   }
+  const [rows, totalPost, notices] = await Promise.all([
+    prisma.post.findMany({
+      where, select: listFields, take: pageSize, skip: (page - 1) * pageSize,
+      orderBy: boardId === 13 ? { post_id: 'desc' } : [{ post_upload_time: 'desc' }, { post_id: 'desc' }],
+    }),
+    prisma.post.count({ where }),
+    page === 1 ? getNotices(permissions) : [],
+  ])
+  const pinned = new Set(notices.map(post => post.post_id))
+  return { posts: [...notices, ...rows.filter(post => !pinned.has(post.post_id))], totalPost }
+}
+
+export async function getArchivedNotices(page: number, pageSize: number) {
+  const where = { board_id: 13, user_id: '(알 수 없음)' }
+  const [posts, totalPost] = await Promise.all([
+    prisma.post.findMany({
+      where, select: listFields, take: pageSize, skip: (page - 1) * pageSize,
+      orderBy: { post_id: 'desc' },
+    }),
+    prisma.post.count({ where }),
+  ])
+  return { posts, totalPost }
 }
