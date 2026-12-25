@@ -175,12 +175,9 @@ const BoardTable = ({
       alert('검색어를 입력해주세요.')
       return
     }
-    if (board_id === 0)
-      router.push(`/board?search=${search}&searchType=${searchType}`)
-    else
-      router.push(
-        `/board/${board_id}?search=${search}&searchType=${searchType}`,
-      )
+    const query = new URLSearchParams({ search, searchType })
+    const path = board_id === 0 ? '/board' : `/board/${board_id}`
+    router.push(`${path}?${query}`)
   }
 
   const handleKeyPress = (e: any): void => {

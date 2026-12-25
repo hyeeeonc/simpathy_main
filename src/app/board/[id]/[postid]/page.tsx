@@ -1,3 +1,5 @@
+import { getSiteContent } from '@/services/siteSettings'
+import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
 import 'react-quill/dist/quill.snow.css'
 import '../../../../styles/post.css'
@@ -47,23 +49,7 @@ const PostPage = async (props: any) => {
     return <div>권한이 없습니다.</div>
   }
 
-  // posts를 순회하면서 날짜를 변경하고 포맷팅
-
-  // Prisma에서 받아온 날짜 데이터를 JavaScript Date 객체로 변환
-  const uploadTime = new Date(currentPost.post_upload_time)
-
-  // 한국 표준시로 변경 (UTC+9)
-  const koreanTime = new Date(uploadTime.getTime())
-
-  // 날짜를 'yyyy.mm.dd hh.mm.ss' 형식의 문자열로 변환
-  const formattedDate =
-    `${koreanTime.getFullYear()}.${(koreanTime.getMonth() + 1)
-      .toString()
-      .padStart(2, '0')}.${koreanTime.getDate().toString().padStart(2, '0')} ` +
-    `${koreanTime.getHours().toString().padStart(2, '0')}:${koreanTime
-      .getMinutes()
-      .toString()
-      .padStart(2, '0')}`
+  const formattedDate = formatSeoulDate(currentPost.post_upload_time, true)
 
   return (
     <>
@@ -85,7 +71,7 @@ const PostPage = async (props: any) => {
         </div>
         <FileList files={currentFiles} />
           {board_id === 14 && (
-            <AbsenceReviewVideoNotice />
+            <AbsenceReviewVideoNotice text={(await getSiteContent()).notices.reviewVideo} />
           )}
           {board_id === 19 && (
             <AbsenceMakeupClassNotice />
@@ -107,7 +93,7 @@ const PostPage = async (props: any) => {
           </>
         )}
       </div>
-      <div className="flex justify-end items-center w-full my-[20px]">
+      <div className="flex flex-wrap justify-end items-center gap-y-2 w-full my-[20px]">
         {currentUser.grade_id === 1 && (
           <PostNoticeButton
             post_id={post_id}

@@ -6,7 +6,7 @@ import { useMediaQuery } from 'react-responsive'
 import { ChangeEvent, useEffect, useState } from 'react'
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { Select, Option, Input, Button } from '@material-tailwind/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 const BoardTableContainer = styled.table`
   width: 100%;
@@ -189,18 +189,21 @@ const QnaAnswerType = ({ isAnswered }: { isAnswered: number }) => {
 }
 
 const QnaReplyTable = ({
+  qnaTypes,
   replies,
   userId,
 }: {
+  qnaTypes: string[]
   replies: any
   userId: string
 }) => {
   const [showReplies, setShowReplies] = useState(replies)
   const router = useRouter()
-  const [isAnswered, setIsAnswered] = useState<string>('')
-  const [qnaType, setQnaType] = useState<string>('')
-  const [qnaTarget, setQnaTarget] = useState<string>('')
-  const [search, setSearch] = useState('')
+  const params = useSearchParams()
+  const [isAnswered, setIsAnswered] = useState(params?.get('isAnswered') ?? '')
+  const [qnaType, setQnaType] = useState(params?.get('qnaType') ?? '')
+  const [qnaTarget, setQnaTarget] = useState(params?.get('qnaTarget') ?? '')
+  const [search, setSearch] = useState(params?.get('search') ?? '')
 
   const handleAnswered = (e: any) => {
     setIsAnswered(e)
@@ -219,44 +222,14 @@ const QnaReplyTable = ({
   }
 
   const searchSubmit = () => {
-    if (
-      isAnswered === '' &&
-      qnaType === '' &&
-      qnaTarget === '' &&
-      search === ''
-    ) {
-      router.refresh()
-      router.push('/board/qna/reply/' + userId)
-    }
+    const query = new URLSearchParams()
+    if (isAnswered) query.set('isAnswered', isAnswered)
+    if (qnaType) query.set('qnaType', qnaType)
+    if (qnaTarget) query.set('qnaTarget', qnaTarget)
+    if (search) query.set('search', search)
 
-    let addr = '/board/qna/reply/' + userId + '?'
-
-    let flag = false
-    if (isAnswered !== '') {
-      flag = true
-      addr += `isAnswered=${isAnswered}`
-    }
-
-    if (qnaType !== '') {
-      if (flag) addr += `&`
-      else flag = true
-      addr += `qnaType=${qnaType}`
-    }
-
-    if (qnaTarget !== '') {
-      if (flag) addr += `&`
-      else flag = true
-      addr += `qnaTarget=${qnaTarget}`
-    }
-
-    if (search !== '') {
-      if (flag) addr += `&`
-      else flag = true
-      addr += `search=${search}`
-    }
-    router.refresh()
-    router.push(addr)
-    // location.reload()
+    const path = `/board/qna/reply/${encodeURIComponent(userId)}`
+    router.push(query.toString() ? `${path}?${query}` : path)
   }
 
   const handleKeyPress = (e: any): void => {
@@ -288,9 +261,7 @@ const QnaReplyTable = ({
           </Select>
           <Select label="종류" value={qnaType} onChange={handleQnaType}>
             <Option value={''}>전체</Option>
-            <Option value={'문학'}>문학</Option>
-            <Option value={'독서'}>독서</Option>
-            <Option value={'기타'}>기타</Option>
+            {qnaTypes.map(type => <Option key={type} value={type}>{type}</Option>)}
           </Select>
           <Select label="질문대상" value={qnaTarget} onChange={handleQnaTarget}>
             <Option value={''}>전체</Option>
@@ -301,7 +272,7 @@ const QnaReplyTable = ({
             <Option value={'기타'}>기타</Option>
           </Select>
           <Input
-            label="제목, 내용 검색"
+            label="제목·본문·답글 검색" value={search}
             onChange={handleSearch}
             onKeyPress={handleKeyPress}
             icon={
