@@ -1,29 +1,18 @@
 import prisma from '@/libs/prisma'
-import { getServerSession } from 'next-auth'
+import getCurrentUser from '@/services/getCurrentUser'
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 
 export async function PUT(request: Request) {
-  const session = await getServerSession()
-  const { post_id } = await request.json()
+  const user = await getCurrentUser()
+  if (!user || user.grade_id !== 1) return new Response(null, { status: user ? 403 : 401 })
 
-  const post = await prisma.qnapost.findUnique({
-    where: {
-      post_id,
-    },
+  const body = await request.json().catch(() => null)
+  const post_id = body?.post_id
+  if (!Number.isInteger(post_id) || post_id < 1) return new Response(null, { status: 400 })
+
+  const { count } = await prisma.qnapost.updateMany({
+    where: { post_id, ...activeQuestionWhere },
+    data: { is_archived: true },
   })
-
-  const user = await prisma.user.findFirst({
-    where: {
-      user_id: session?.user.email,
-    },
-  })
-
-  if (post && user && user.grade_id === 1) {
-    const delete_post = await prisma.qnapost.update({
-      where: { post_id },
-      data: { user_id: '(알 수 없음)' },
-    })
-
-    if (!delete_post) return new Response(null, { status: 500 })
-    else return new Response(null, { status: 200 })
-  } else return new Response(null, { status: 401 })
+  return new Response(null, { status: count ? 200 : 404 })
 }
