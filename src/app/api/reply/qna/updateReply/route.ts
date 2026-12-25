@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 
@@ -12,7 +13,7 @@ export async function PUT(request: Request) {
   }
 
   const { count } = await prisma.qnareply.updateMany({
-    where: { post_id, reply_id },
+    where: { post_id, reply_id, qnapost: activeQuestionWhere },
     data: { reply_content },
   })
 

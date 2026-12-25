@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import { formatSeoulDate } from '@/utils/date'
 import { getQnaSearchConditions } from '@/services/board/qnaPagination'
@@ -34,7 +35,7 @@ const BoardPage = async (props: any) => {
 
   const where = {
     ...getQnaSearchConditions(props.searchParams, true),
-    NOT: { user_id: '(알 수 없음)' },
+    ...activeQuestionWhere,
   }
 
   const posts = await prisma.qnapost.findMany({
@@ -122,7 +123,7 @@ const BoardPage = async (props: any) => {
         )} */}
 
         <>
-          <QnaBoardTable qnaTypes={await getQnaFilterTypes({ user_id: { not: '(알 수 없음)' } })}
+          <QnaBoardTable qnaTypes={await getQnaFilterTypes(activeQuestionWhere)}
             isAdmin={false}
             isUser={false}
             posts={formattedPosts}

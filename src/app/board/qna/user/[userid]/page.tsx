@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { formatSeoulDate } from '@/utils/date'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -32,7 +33,7 @@ const BoardPage = async (props: any) => {
   }
 
   const posts = await prisma.qnapost.findMany({
-    where: { user_id },
+    where: { AND: [activeQuestionWhere, { user_id }] },
   })
 
   const formattedPosts = posts.map(post => ({

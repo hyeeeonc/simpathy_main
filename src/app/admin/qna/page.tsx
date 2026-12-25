@@ -1,3 +1,5 @@
+import ArchiveQuestionsButton from '@/containers/admin/qna/ArchiveQuestionsButton'
+import { activeQuestionWhere, archivedQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import { formatSeoulDate } from '@/utils/date'
 import { getQnaSearchConditions } from '@/services/board/qnaPagination'
@@ -20,7 +22,7 @@ const BoardPage = async (props: any) => {
 
   if (user?.grade_id === undefined || user?.grade_id > 2) {
     return (
-      <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
+      <div className="w-full flex justify-center text-xl font-bold mb-8">
         접근 권한이 없습니다.
       </div>
     )
@@ -30,23 +32,19 @@ const BoardPage = async (props: any) => {
 
   const page = getPageNumber(props.searchParams.page, pageSize)
 
-  const where = {
-    ...getQnaSearchConditions(props.searchParams),
-    user_id: '(알 수 없음)',
-  }
-
-  const posts = await prisma.qnapost.findMany({
-    where,
-    take: pageSize,
-    skip: (page - 1) * pageSize,
-    orderBy: [{ post_upload_time: 'desc' }, { post_id: 'desc' }],
-  })
-
+  const where = { AND: [archivedQuestionWhere, getQnaSearchConditions(props.searchParams)] }
+  const [posts, totalPost, qnaTypes, activeCount] = await Promise.all([
+    prisma.qnapost.findMany({
+      where,
+      take: pageSize,
+      skip: (page - 1) * pageSize,
+      orderBy: [{ post_upload_time: 'desc' }, { post_id: 'desc' }],
+    }),
+    prisma.qnapost.count({ where }),
+    getQnaFilterTypes(archivedQuestionWhere),
+    user.grade_id === 1 ? prisma.qnapost.count({ where: activeQuestionWhere }) : null,
+  ])
   const postsWithReplyCount = await withReplyCounts(posts, 'qna')
-
-  const totalPost = await prisma.qnapost.count({
-    where,
-  })
 
   const totalPage = Math.ceil(totalPost / pageSize)
 
@@ -58,19 +56,12 @@ const BoardPage = async (props: any) => {
   return (
     <>
       <div className="w-full mt-20">
-        <div className="text-sky-800 text-3xl font-bold mb-[100px]">
+        <div className="text-sky-800 text-3xl font-bold mb-8">
           질문게시판 아카이브
         </div>
-        {/* {posts.length === 0 && (
-          <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-            등록된 게시글이 없습니다.
-          </div>
-        )} */}
-
-        <>
-          <QnaBoardTable qnaTypes={await getQnaFilterTypes({ user_id: '(알 수 없음)' })} isAdmin={true} isUser={false} posts={formattedPosts} currentUser={user} />
-          <BoardPagination page={page} totalPage={totalPage} />
-        </>
+        {activeCount !== null && <ArchiveQuestionsButton count={activeCount} />}
+        <QnaBoardTable qnaTypes={qnaTypes} isAdmin={true} isUser={false} posts={formattedPosts} currentUser={user} />
+        <BoardPagination page={page} totalPage={totalPage} />
       </div>
     </>
   )

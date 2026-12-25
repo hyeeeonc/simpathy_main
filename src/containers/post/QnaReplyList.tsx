@@ -90,10 +90,12 @@ const QnaReplyList = ({
   replies,
   post_id,
   user,
+  readOnly = false,
 }: {
   replies: any[]
   post_id: number
   user: any
+  readOnly?: boolean
 }) => {
   const [originReplies, setOriginReplies] = useState<any[]>([])
   const [openHandler, setOpenHandler] = useState<number>(0)
@@ -162,7 +164,7 @@ const QnaReplyList = ({
                 <ReplyItemWriter>{reply.author}</ReplyItemWriter>
 
                 <ReplyItemButtons>
-                  {user.grade_id === 1 && (
+                  {!readOnly && user.grade_id === 1 && (
                     <Button
                       onClick={() => {
                         subReplyEditorOpenHandler(reply.reply_id)
@@ -173,7 +175,7 @@ const QnaReplyList = ({
                       수정
                     </Button>
                   )}
-                  {(user.user_id === reply.user_id || user.grade_id === 1) && (
+                  {!readOnly && (user.user_id === reply.user_id || user.grade_id === 1) && (
                     <Button
                       onClick={() => {
                         replyDeleteHandler(reply.reply_id)
@@ -211,7 +213,7 @@ const QnaReplyList = ({
                           <ReplyItemWriter>{subreply.user_id}</ReplyItemWriter>
 
                           <ReplyItemButtons>
-                            {(user.user_id === subreply.user_id ||
+                            {!readOnly && (user.user_id === subreply.user_id ||
                               user.grade_id === 1) && (
                               <Button
                                 onClick={() => {
@@ -238,7 +240,7 @@ const QnaReplyList = ({
               </SubReplyContainer>
             )}
 
-            {openHandler === reply.reply_id && (
+            {!readOnly && openHandler === reply.reply_id && (
               <>
               <QnaReplyEditor post_id={post_id} origin_id={reply.reply_id} content={reply.reply_content} />
               </>

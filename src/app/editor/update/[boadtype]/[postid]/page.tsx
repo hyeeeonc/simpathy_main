@@ -1,3 +1,4 @@
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaTypes } from '@/services/board/qnaTypes'
 import { getSiteContent } from '@/services/siteSettings'
 import prisma from '@/libs/prisma'
@@ -33,7 +34,7 @@ const PostUpdatePage = async (props: any) => {
         })
       : board_type === 1
       ? await prisma.qnapost.findUnique({
-          where: { post_id },
+          where: { post_id, ...activeQuestionWhere },
         })
       : board_type === 2
       ? await prisma.branchpost.findUnique({
