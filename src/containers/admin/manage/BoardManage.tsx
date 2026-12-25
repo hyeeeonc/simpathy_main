@@ -1,10 +1,11 @@
 'use client'
 
+import CommentSetting from './CommentSetting'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
   ContentBoxCellContentContainer,
-  ContentBoxCellTitle,
+  ContentBoxSectionTitle,
   ContentBoxCellContentWrapper,
   ContentBoxCellContentTitle,
   ContentBoxCellContent,
@@ -104,8 +105,9 @@ const BoardManage = () => {
     board_name: '',
     board_read_auth: 1,
     board_write_auth: 1,
-    category_id: 1,
+    category_id: 0,
     board_order: 0,
+    comments_enabled: true,
   })
 
   const [categoryModalOpen, setCategoryModalOpen] = useState<boolean>(false)
@@ -124,6 +126,7 @@ const BoardManage = () => {
     data.sort((a: Category, b: Category) => a.category_order - b.category_order)
 
     setCategories(data)
+    setNewBoard(prev => ({ ...prev, category_id: prev.category_id || data[0]?.category_id || 0 }))
   }
 
   const getBoardData = async () => {
@@ -227,7 +230,7 @@ const BoardManage = () => {
   const addBoard = async () => {
     if (
       Object.entries(newBoard).some(
-        ([key, value]) => key !== 'board_id' && key !== 'board_order' && !value,
+        ([key, value]) => key !== 'board_id' && key !== 'board_order' && key !== 'comments_enabled' && !value,
       )
     ) {
       alert('모든 값을 입력해주세요.')
@@ -249,6 +252,7 @@ const BoardManage = () => {
         board_write_auth: newBoard.board_write_auth,
         category_id: newBoard.category_id,
         board_order: targetOrder,
+        comments_enabled: newBoard.comments_enabled,
       }),
     })
 
@@ -260,11 +264,12 @@ const BoardManage = () => {
         board_name: '',
         board_read_auth: 1,
         board_write_auth: 1,
-        category_id: 1,
-        board_order: 1,
+        category_id: categories?.[0]?.category_id ?? 0,
+        board_order: 0,
+        comments_enabled: true,
       })
     } else {
-      alert('게시판 추가에 실패했습니다.')
+      alert(res.status === 400 ? '쓰기 범위가 읽기 범위보다 넓습니다.' : '게시판 추가에 실패했습니다.')
     }
   }
 
@@ -342,11 +347,7 @@ const BoardManage = () => {
   return (
     <ContentBoxCellContainer>
       <ContentBoxCellContentContainer>
-        <ContentBoxCellContentWrapper>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            게시판 편집
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle>게시판 편집</ContentBoxSectionTitle>
         <div style={{ padding: '20px' }}>
           {categories?.map((category, index) => (
             <>
@@ -415,6 +416,7 @@ const BoardManage = () => {
                           <path d="M7 22v-16h14v7.543c0 4.107-6 2.457-6 2.457s1.518 6-2.638 6h-5.362zm16-7.614v-10.386h-18v20h8.189c3.163 0 9.811-7.223 9.811-9.614zm-10 1.614h-4v-1h4v1zm6-4h-10v1h10v-1zm0-3h-10v1h10v-1zm1-7h-17v19h-2v-21h19v2z" />
                         </svg>
                         {board.board_name}
+                        <span className="ml-2 whitespace-nowrap text-xs text-gray-600">{board.comments_enabled ? '댓글 사용' : '댓글 꺼짐'}</span>
                       </BoardTitle>
                       <OrderButtonContainer>
                         <svg
@@ -475,11 +477,7 @@ const BoardManage = () => {
           boardRefresh={getBoardData}
         />
 
-        <ContentBoxCellContentWrapper style={{ marginTop: '40px' }}>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            새 대분류 등록
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle spaced>새 대분류 등록</ContentBoxSectionTitle>
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>이름</ContentBoxCellContentTitle>
           <ContentBoxCellContent>
@@ -505,11 +503,7 @@ const BoardManage = () => {
           대분류 추가
         </ContentBoxClickableContentWrapper>
 
-        <ContentBoxCellContentWrapper style={{ marginTop: '40px' }}>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            새 게시판 등록
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle spaced>새 게시판 등록</ContentBoxSectionTitle>
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>이름</ContentBoxCellContentTitle>
           <ContentBoxCellContent>
@@ -554,6 +548,8 @@ const BoardManage = () => {
             </select>
           </ContentBoxCellContent>
         </ContentBoxCellContentWrapper>
+        <CommentSetting enabled={newBoard.comments_enabled}
+          onChange={comments_enabled => setNewBoard(prev => ({ ...prev, comments_enabled }))} />
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>대분류</ContentBoxCellContentTitle>
           <ContentBoxCellContent>

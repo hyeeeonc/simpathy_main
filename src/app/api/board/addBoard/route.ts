@@ -6,9 +6,13 @@ export async function POST(request: Request) {
   if (user?.grade_id !== 1) return new Response(null, { status: user ? 403 : 401 })
 
   const body = await request.json()
+  if (body.comments_enabled !== undefined && typeof body.comments_enabled !== 'boolean') {
+    return new Response(null, { status: 400 })
+  }
   return saveBoard(tx => tx.board.create({
     data: {
       board_name: body.board_name,
+      comments_enabled: body.comments_enabled,
       board_read_auth: body.board_read_auth,
       board_write_auth: body.board_write_auth,
       category_id: body.category_id,
