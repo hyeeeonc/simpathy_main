@@ -56,11 +56,6 @@ export async function DELETE(request: Request) {
         data: { user_id: '(알 수 없음)' },
       })
 
-      await tx.branchpost.updateMany({
-        where: { user_id: { in: user_ids } },
-        data: { user_id: '(알 수 없음)' },
-      })
-
       // 사용자 삭제
       await tx.user.deleteMany({
         where: { user_id: { in: user_ids } },

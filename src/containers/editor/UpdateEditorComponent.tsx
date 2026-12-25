@@ -75,9 +75,7 @@ const EditorHeaderSelectorContainer = styled.div`
 interface UpdateEditorComponentProps {
   qnaTypes: string[]
   qnaNotice: string
-  grade_id?: number
   boards?: Board[]
-  branches?: any[]
   board_id?: number
   post?: any
   board_type?: number
@@ -86,15 +84,13 @@ interface UpdateEditorComponentProps {
 const UpdateEditorComponent = ({
   qnaTypes,
   qnaNotice,
-  grade_id = 0,
   boards = [],
-  branches = [],
   board_id = 0,
   post = {},
   board_type = 0,
 }: UpdateEditorComponentProps) => {
   const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
-  const [boardType, setBoardType] = useState(board_type)
+  const boardType = board_type
 
   const quillInstance = useRef<ReactQuill>(null)
 
@@ -127,10 +123,6 @@ const UpdateEditorComponent = ({
       },
     }
   }, [])
-
-  const boardTypeHandler = (type: number) => {
-    setBoardType(type)
-  }
 
   // 글 작성 관련
   const router = useRouter() // 페이지 이동
@@ -215,26 +207,6 @@ const UpdateEditorComponent = ({
             console.error('파일 삭제 중 오류 발생:', error);
             throw error;
           }
-        } else if (boardType === 2) {
-          try {
-            const response = await fetch('/api/editor/branch/deleteFiles', {
-              method: 'DELETE',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                files: deleteFiles,
-                post_id: post_id,
-              }),
-            });
-
-            if (!response.ok) {
-              throw new Error('파일 삭제에 실패했습니다.');
-            }
-          } catch (error) {
-            console.error('파일 삭제 중 오류 발생:', error);
-            throw error;
-          }
         }
       }
 
@@ -266,28 +238,6 @@ const UpdateEditorComponent = ({
         if (boardType === 0) {
           try {
             const response = await fetch('/api/editor/addFiles', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                files: uploadedUrls,
-                post_id: post_id,
-              }),
-            })
-
-            if (response.ok) {
-              alert('파일 업로드가 완료되었습니다.')
-            } else {
-              alert('파일 업로드에 실패하였습니다.')
-              // Handle errors, e.g., show an error message to the user
-            }
-          } catch (error: any) {
-            alert('파일 업로드에 실패하였습니다.')
-          }
-        } else if (boardType === 2) {
-          try {
-            const response = await fetch('/api/editor/branch/addFiles', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -399,58 +349,6 @@ const UpdateEditorComponent = ({
         alert('수정에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
         setOffButton(false)
       }
-    } else if (boardType === 2) {
-      if (!selectedBoard) {
-        alert('게시판을 선택해주세요.')
-
-        setOffButton(false)
-        return
-      }
-      try {
-        const response = await fetch('/api/editor/branch/writePost', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            branch_id: selectedBoard,
-            post_title: title,
-            post_contents: contents,
-          }),
-        })
-
-        if (handleUnauthorized(response)) {
-          setOffButton(false)
-          return
-        }
-
-        if (response.status === 403) {
-          alert('이 게시판에 글을 쓸 권한이 없습니다.')
-          setOffButton(false)
-          return
-        }
-
-        if (response.ok) {
-          const responseData = await response.json()
-          const { post_id } = responseData // post_id 추출
-
-          // 파일 업로드
-          await FileHandler(post_id)
-          alert('작성이 완료되었습니다.')
-          setSelectedBoard(0)
-          setTitle('')
-          setContents('')
-          // 새로운 경로로 이동
-          router.push(`/board/branch`)
-        } else {
-          alert('작성에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
-          setOffButton(false)
-          // Handle errors, e.g., show an error message to the user
-        }
-      } catch (error: any) {
-        alert('작성에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
-        setOffButton(false)
-      }
     } else if (boardType === 1) {
       // 질문게시판
       if (!qnaType) {
@@ -536,10 +434,9 @@ const UpdateEditorComponent = ({
     <>
       {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <EditorHeaderConatier>
-        {/* {grade_id >= 5 && ( */}
         <div className="flex h-[45px] w-max gap-4 mb-[10px]">
           <Button variant={boardType === 0 ? 'filled' : 'outlined'}>
-            {boardType === 0 ? '일반' : boardType === 1 ? '질문' : '지점별'}
+            {boardType === 0 ? '일반' : '질문'}
           </Button>
         </div>
         {boardType === 1 && (
@@ -596,15 +493,6 @@ const UpdateEditorComponent = ({
               </Select> */}
             </>
           )}
-          {boardType === 2 && (
-            <Select onChange={boardHandler} size="lg" label="지점 선택">
-              {branches.map((branch, idx) => (
-                <Option key={idx} value={branch.branch_id.toString()}>
-                  {branch.branch_name}
-                </Option>
-              ))}
-            </Select>
-          )}
         </EditorHeaderSelectorContainer>
         <Input
           onChange={titleHandler}
@@ -625,7 +513,7 @@ const UpdateEditorComponent = ({
           placeholder="내용을 입력해주세요."
         />
       </StyledVideo>
-      {(boardType === 0 || boardType === 2) && (
+      {boardType === 0 && (
         <>
           <MyComponent setSelectedFiles={setSelectedFiles} />
 

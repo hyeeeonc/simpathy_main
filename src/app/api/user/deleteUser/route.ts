@@ -54,11 +54,6 @@ export async function DELETE(request: Request) {
     data: { user_id: '(알 수 없음)' },
   })
 
-  await prisma.branchpost.updateMany({
-    where: { user_id },
-    data: { user_id: '(알 수 없음)' },
-  })
-
   // 사용자 삭제
   const user = await prisma.user.delete({
     where: { user_id },
