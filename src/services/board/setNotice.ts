@@ -8,7 +8,7 @@ export async function setNotice(request: Request, isNotice: boolean) {
   const post_id = body?.post_id
   if (!Number.isSafeInteger(post_id) || post_id < 1) return new Response(null, { status: 400 })
   const { count } = await prisma.post.updateMany({
-    where: { post_id, user_id: { not: '(알 수 없음)' } },
+    where: { post_id, board: { makeup_type: null }, user_id: { not: '(알 수 없음)' } },
     data: { isNotice },
   })
   return new Response(null, { status: count ? 200 : 404 })

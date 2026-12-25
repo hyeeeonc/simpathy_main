@@ -18,7 +18,7 @@ async function Mypage() {
         select: { grade_name: true },
       }),
       qna.read ? prisma.qnareply.count({ where: { user_id, qnapost: activeQuestionWhere } }) : null,
-      prisma.post.count({ where: { user_id } }),
+      prisma.post.count({ where: { user_id, board: { makeup_type: null } } }),
       qna.read ? prisma.qnapost.count({ where: { AND: [activeQuestionWhere, { user_id }] } }) : null,
     ])
 

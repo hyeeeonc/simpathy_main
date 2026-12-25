@@ -91,6 +91,7 @@ const UpdateEditorComponent = ({
 }: UpdateEditorComponentProps) => {
   const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
   const boardType = board_type
+  const makeupType = boards.find(board => board.board_id === board_id)?.makeup_type
 
   const quillInstance = useRef<ReactQuill>(null)
 
@@ -339,7 +340,7 @@ const UpdateEditorComponent = ({
           setTitle('')
           setContents('')
           // 새로운 경로로 이동
-          router.push(`/board/${board_id}/${post_id}`)
+          router.push(makeupType ? `/board/makeup/${post_id}` : `/board/${board_id}/${post_id}`)
         } else {
           alert('수정에 실패하였습니다. 잠시 후 다시 시도해 주세요.')
           setOffButton(false)
@@ -436,7 +437,7 @@ const UpdateEditorComponent = ({
       <EditorHeaderConatier>
         <div className="flex h-[45px] w-max gap-4 mb-[10px]">
           <Button variant={boardType === 0 ? 'filled' : 'outlined'}>
-            {boardType === 0 ? '일반' : '질문'}
+            {makeupType ? (makeupType === 'video' ? '복습 영상 신청' : '타 지점 보강 신청') : boardType === 0 ? '일반' : '질문'}
           </Button>
         </div>
         {boardType === 1 && (
@@ -452,7 +453,7 @@ const UpdateEditorComponent = ({
           </>
         )}
         <EditorHeaderSelectorContainer>
-          {boardType === 0 && (
+          {boardType === 0 && !makeupType && (
             <Select
               value={board_id.toString()}
               onChange={boardHandler}

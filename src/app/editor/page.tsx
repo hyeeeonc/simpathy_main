@@ -28,13 +28,14 @@ const Editor = async (props: any) => {
   const requestedId = Number(props.searchParams.board_id)
   const selected = userBoards.find(board => board.board_id === requestedId)
   if (requestedId > 0 && !selected) return <div>작성 권한이 없습니다.</div>
-  const boards = userBoards
+  const makeup = Boolean(selected?.makeup_type)
+  const boards = userBoards.filter(board => Boolean(board.makeup_type) === makeup)
 
   if (!boards.length && !qna.write) return <div>작성 권한이 없습니다.</div>
 
   return (
     <div>
-      <h1 className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</h1>
+      <h1 className="w-full text-3xl font-bold mt-20 mb-[50px]">{makeup ? '보강 신청' : '글 쓰기'}</h1>
       <EditorComponent
         key={selected?.board_id ?? 0}
         canWriteQna={qna.write}

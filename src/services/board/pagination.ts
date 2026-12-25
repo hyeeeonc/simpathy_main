@@ -12,7 +12,7 @@ const listFields = {
 export function activePosts(permissions: Permissions): Prisma.postWhereInput {
   return {
     user_id: { not: '(알 수 없음)' },
-    board: { ...permissions.where('board_read_auth') },
+    board: { makeup_type: null, ...permissions.where('board_read_auth') },
   }
 }
 
@@ -20,7 +20,7 @@ export function getNotices(permissions: Permissions | null) {
   return prisma.post.findMany({
     where: {
       ...(permissions ? activePosts(permissions) : {
-        user_id: { not: '(알 수 없음)' },
+        user_id: { not: '(알 수 없음)' }, board: { makeup_type: null },
       }),
       isNotice: true,
     },

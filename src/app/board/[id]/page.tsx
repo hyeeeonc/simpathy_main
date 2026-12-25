@@ -1,5 +1,5 @@
 import BoardPageLayout from '@/containers/board/BoardPageLayout'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getBoardPermissions } from '@/services/grades'
 import { formatSeoulDate } from '@/utils/date'
 import { withReplyCounts } from '@/services/board/replyCounts'
@@ -26,6 +26,7 @@ const BoardPage = async (props: any) => {
     return <div>존재하지 않는 게시판입니다.</div>
   }
 
+  if (currentBoard.makeup_type) redirect('/board/makeup?type=' + currentBoard.makeup_type)
   const permissions = currentUser ? await getBoardPermissions(currentUser.grade_id) : null
   if (
     !currentUser ||

@@ -11,21 +11,22 @@ export async function PUT(request: Request) {
   if (!Number.isSafeInteger(board_id) || !Number.isSafeInteger(post_id)) return new Response(null, { status: 400 })
   const currentPost = await prisma.post.findUnique({
     where: { post_id, user_id: currentUser.user_id },
-    select: { board_id: true, board: { select: { board_write_auth: true, board_read_auth: true } } },
+    select: { board_id: true, board: { select: { board_write_auth: true, board_read_auth: true, makeup_type: true } } },
   })
   if (!currentPost) return new Response(null, { status: 404 })
 
   const permissions = await getBoardPermissions(currentUser.grade_id)
   if (!permissions.canWrite(currentPost.board)) return new Response(null, { status: 403 })
+  if (currentPost.board.makeup_type && currentPost.board_id !== board_id) return new Response(null, { status: 403 })
   if (currentPost.board_id !== board_id) {
-    const target = await prisma.board.findUnique({ where: { board_id }, select: { board_read_auth: true, board_write_auth: true } })
+    const target = await prisma.board.findUnique({ where: { board_id, AND: { makeup_type: null } }, select: { board_read_auth: true, board_write_auth: true } })
     if (!target) return new Response(null, { status: 404 })
     if (!permissions.canWrite(target)) return new Response(null, { status: 403 })
   }
 
   try {
     const post = await prisma.post.update({
-      where: { post_id, user_id: currentUser.user_id, board_id: currentPost.board_id },
+      where: { post_id, user_id: currentUser.user_id, board_id: currentPost.board_id, makeup_confirmed: false },
       data: {
         board_id,
         post_title,

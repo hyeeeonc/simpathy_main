@@ -10,7 +10,7 @@ export async function PUT(request: Request) {
     return new Response(null, { status: 400 })
   }
   return saveBoard(tx => tx.board.update({
-    where: { board_id },
+    where: { board_id, AND: { makeup_type: null } },
     data: { board_name, board_read_auth, board_write_auth, category_id, comments_enabled },
   }), board_read_auth, board_write_auth)
 }

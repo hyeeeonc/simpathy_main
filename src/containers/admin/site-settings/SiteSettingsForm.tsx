@@ -160,6 +160,8 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
   const router = useRouter()
   const [content, setContent] = useState(initialContent)
   const [notice, setNotice] = useState<keyof SiteContent['notices']>('qna')
+  const fields: (keyof SiteContent['notices'])[] = notice === 'branchMakeup'
+    ? [notice, 'branchDetails'] : [notice]
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<SaveFeedback>(null)
 
@@ -183,8 +185,8 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
       <fieldset disabled={busy} className={`${styles.panelInset} grid min-w-0 gap-5 px-4 pb-5 pt-4`}>
         <div>
           <h3 className="mb-2.5 text-base font-bold text-[#17253f]">안내문</h3>
-          <div className="mb-3 flex flex-wrap gap-1.5" aria-label="편집할 안내문" role="group">
-            {noticeKeys.map(key => (
+          <div className="flex flex-wrap gap-1.5" aria-label="편집할 안내문" role="group">
+            {noticeKeys.filter(key => key !== 'branchDetails').map(key => (
               <button
                 key={key}
                 type="button"
@@ -196,16 +198,22 @@ export function SiteContentPanel({ initialContent }: { initialContent: SiteConte
               </button>
             ))}
           </div>
-          <label className="block text-sm">
-            <span className="sr-only">{noticeLabels[notice]}</span>
-            <textarea
-              className={`${formField} resize-y`}
-              value={content.notices[notice]}
-              rows={8}
-              maxLength={noticeMaxLength}
-              onChange={event => setContent({ ...content, notices: { ...content.notices, [notice]: event.target.value } })}
-            />
-          </label>
+          {fields.map(key => (
+            <label key={key} className="mt-3 block text-sm">
+              <span className={fields.length > 1 ? 'mb-1.5 block font-medium' : 'sr-only'}>
+                {noticeLabels[key]}
+                {key === 'branchMakeup' && ' · 신청서 작성 및 신청 내역에 표시'}
+                {key === 'branchDetails' && ' · 신청서 작성 시에만 표시'}
+              </span>
+              <textarea
+                className={`${formField} resize-y`}
+                value={content.notices[key]}
+                rows={8}
+                maxLength={noticeMaxLength}
+                onChange={event => setContent({ ...content, notices: { ...content.notices, [key]: event.target.value } })}
+              />
+            </label>
+          ))}
         </div>
         <div className="border-t border-[#f1f5f9] pt-4">
           <h3 className="mb-2.5 text-base font-bold text-[#17253f]">하단 SNS 링크</h3>

@@ -8,6 +8,7 @@ const NavBarProvider = async () => {
 
     const boards = await prisma.board.findMany({
       where: {
+        makeup_type: null,
         post: {
           some: {
             post_upload_time: {

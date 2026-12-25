@@ -16,9 +16,15 @@ export const getSiteSetting = cache(async (setting_key: string) => {
   return setting?.value
 })
 
-export const getSiteContent = cache(async () =>
-  parseSiteContent(await getSiteSetting(contentSettingKey)) ?? defaultSiteContent,
-)
+export const getSiteContent = cache(async () => {
+  const stored = await getSiteSetting(contentSettingKey)
+  if (!isRecord(stored) || !isRecord(stored.notices)) return defaultSiteContent
+  // Older settings may predate a notice. Only fill missing fields when reading.
+  return parseSiteContent({
+    ...stored,
+    notices: { ...defaultSiteContent.notices, ...stored.notices },
+  }) ?? defaultSiteContent
+})
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
