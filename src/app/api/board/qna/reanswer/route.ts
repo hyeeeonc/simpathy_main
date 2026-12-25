@@ -21,10 +21,22 @@ export async function PUT(request: Request) {
     if (!question) return 404
     if (question.user_id !== user.user_id) return 403
 
-    await tx.qnapost.updateMany({
+    const { count } = await tx.qnapost.updateMany({
       where: { post_id, is_archived: false, user_id: user.user_id, post_isAnswered: 1 },
       data: { post_isAnswered: 2 },
     })
+    if (!count) return 200
+
+    const commenters = await tx.qnareply.groupBy({
+      by: ['user_id'],
+      where: { post_id, user_id: { not: null, notIn: [user.user_id, '(알 수 없음)'] } },
+    })
+    const recipients = commenters.flatMap(({ user_id }) => user_id ? [{
+      recipient_id: user_id,
+      kind: 'QNA_REOPENED' as const,
+      qna_post_id: post_id,
+    }] : [])
+    if (recipients.length) await tx.notification.createMany({ data: recipients })
     return 200
   })
 

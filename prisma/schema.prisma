@@ -107,6 +107,7 @@ model user {
   grade_id          Int
   branch_id         Int
   consulting        consulting[]
+  notification      notification[]
   post              post[]
   qnapost           qnapost[]
   qnareply          qnareply[]
@@ -133,6 +134,7 @@ model post {
   board            board     @relation(fields: [board_id], references: [board_id], onUpdate: Restrict, map: "FK_post_board_id_board_board_id")
   user             user      @relation(fields: [user_id], references: [user_id], onUpdate: Restrict, map: "FK_post_user_id_user_user_id")
   reply            reply[]
+  notification     notification[]
 
   @@index([board_id], map: "FK_post_board_id_board_board_id")
   @@index([user_id], map: "FK_post_user_id_user_user_id")
@@ -152,6 +154,7 @@ model qnapost {
   is_archived      Boolean    @default(false)
   user             user       @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "user_id_fk")
   qnareply         qnareply[]
+  notification     notification[]
 
   @@index([user_id], map: "user_id_fk")
   @@index([is_archived, post_upload_time, post_id])
@@ -179,6 +182,32 @@ model modal {
   modal_contents  String   @db.Text
   modal_endtime   DateTime @db.DateTime(0)
   modal_is_active Boolean
+}
+
+model notification {
+  notification_id Int               @id @default(autoincrement())
+  recipient_id    String            @db.VarChar(50)
+  kind            notification_kind
+  post_id         Int?
+  qna_post_id     Int?
+  created_at      DateTime          @default(now()) @db.DateTime(3)
+  read_at         DateTime?         @db.DateTime(3)
+  recipient       user              @relation(fields: [recipient_id], references: [user_id], onDelete: Cascade)
+  post            post?             @relation(fields: [post_id], references: [post_id], onDelete: Cascade)
+  qnapost         qnapost?          @relation(fields: [qna_post_id], references: [post_id], onDelete: Cascade)
+
+  @@unique([recipient_id, post_id])
+  @@index([recipient_id, notification_id])
+  @@index([recipient_id, read_at])
+  @@index([post_id])
+  @@index([qna_post_id])
+}
+
+enum notification_kind {
+  POST
+  QNA_REPLY
+  QNA_ANSWERED
+  QNA_REOPENED
 }
 
 model site_setting {

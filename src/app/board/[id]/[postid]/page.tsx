@@ -9,6 +9,7 @@ import { PostDeleteButton, PostNoticeButton } from '@/containers/post/PostUtil'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
 import PostUserName from '@/containers/post/PostUserName'
+import PostNotificationButton from '@/containers/post/PostNotificationButton'
 import ReplyList from '@/containers/post/ReplyList'
 
 const PostPage = async (props: any) => {
@@ -64,6 +65,7 @@ const PostPage = async (props: any) => {
               board_id={board_id}
               isNotice={currentPost.isNotice}
             />
+            <PostNotificationButton postId={post_id} />
           </>
         )}
         {(currentPost.user_id === currentUser?.user_id ||
