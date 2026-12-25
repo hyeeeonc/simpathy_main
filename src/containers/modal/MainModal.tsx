@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import type { modal } from '@prisma/client'
+import { Button } from '@material-tailwind/react'
 import styled from 'styled-components'
 
 const MainModalContainer = styled.div`
@@ -32,46 +34,45 @@ const MainModalContent = styled.div`
   }
 `
 
-interface MainModalProps {
-  modal: any
-}
+const day = 24 * 60 * 60 * 1000
 
-const MainModal = ({ modal }: MainModalProps) => {
+export default function MainModal({ modal, version }: { modal: modal; version: string }) {
   const [isOpen, setIsOpen] = useState(false)
-
-  // console.log(modal)
+  const key = 'popup-hidden:' + version
 
   useEffect(() => {
-    // modal_endtime이 존재하는지 확인하고, 현재 시간이 그 이하일 때만 모달을 노출
-    const currentDateTime = new Date()
-    const modalEndTime = new Date(modal.modal_endtime)
-
-    if (modalEndTime >= currentDateTime) {
-      setIsOpen(true)
-    } else {
-      setIsOpen(false)
+    if (new Date(modal.modal_endtime).getTime() <= Date.now()) return
+    try {
+      if (Number(localStorage.getItem(key)) > Date.now()) return
+      localStorage.removeItem(key)
+    } catch {
+      // Storage may be disabled in this browser.
     }
-  }, [modal.modal_endtime])
+    setIsOpen(true)
+  }, [key, modal.modal_endtime])
 
+  function hideForDay() {
+    try {
+      localStorage.setItem(key, String(Date.now() + day))
+    } catch {
+      // Still allow dismissal in this tab.
+    }
+    setIsOpen(false)
+  }
+
+  if (!isOpen) return null
   return (
-    <MainModalContainer
-      onClick={() => {
-        setIsOpen(false)
-      }}
-      style={{ display: isOpen ? 'flex' : 'none' }}
-    >
-      <MainModalContent
-        onClick={e => {
-          e.stopPropagation() // 클릭 이벤트 전파 방지
-        }}
-      >
+    <MainModalContainer onClick={() => setIsOpen(false)}>
+      <MainModalContent role="dialog" aria-label="팝업 공지" onClick={event => event.stopPropagation()}>
         <div
-          className="border-solid border-b-gray-300 py-[20px] view ql-editor"
+          className="py-[20px] view ql-editor"
           dangerouslySetInnerHTML={{ __html: modal.modal_contents }}
         />
+        <div className="flex items-center justify-between gap-2 border-solid border-t border-gray-200 px-2 pt-3">
+          <Button variant="text" onClick={hideForDay}>하루 동안 보지 않기</Button>
+          <Button variant="outlined" onClick={() => setIsOpen(false)}>닫기</Button>
+        </div>
       </MainModalContent>
     </MainModalContainer>
   )
 }
-
-export default MainModal

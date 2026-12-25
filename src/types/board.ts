@@ -11,4 +11,6 @@ export interface Board {
   board_write_auth: number
   category_id: number
   board_order: number
+  comments_enabled: boolean
+  makeup_type?: string | null
 }

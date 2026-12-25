@@ -47,13 +47,7 @@ export const QnaAnsweredButton = ({ post_id }: { post_id: number }) => {
   )
 }
 
-export const QnaReansweredButton = ({
-  post_id,
-  user_id,
-}: {
-  post_id: number
-  user_id: string
-}) => {
+export const QnaReansweredButton = ({ post_id }: { post_id: number }) => {
   const router = useRouter()
 
   const qnaAnswerHandler = async () => {
@@ -65,7 +59,6 @@ export const QnaReansweredButton = ({
         },
         body: JSON.stringify({
           post_id,
-          user_id,
         }),
       })
 
