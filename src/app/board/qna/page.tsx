@@ -1,3 +1,4 @@
+import { getQnaFilterTypes } from '@/services/board/qnaTypes'
 import { formatSeoulDate } from '@/utils/date'
 import { getQnaSearchConditions } from '@/services/board/qnaPagination'
 import { withReplyCounts } from '@/services/board/replyCounts'
@@ -121,7 +122,7 @@ const BoardPage = async (props: any) => {
         )} */}
 
         <>
-          <QnaBoardTable
+          <QnaBoardTable qnaTypes={await getQnaFilterTypes({ user_id: { not: '(알 수 없음)' } })}
             isAdmin={false}
             isUser={false}
             posts={formattedPosts}

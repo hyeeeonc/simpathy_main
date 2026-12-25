@@ -1,3 +1,4 @@
+import { getQnaTypes } from '@/services/board/qnaTypes'
 import { getSiteContent } from '@/services/siteSettings'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -74,6 +75,7 @@ const PostUpdatePage = async (props: any) => {
     <div>
       <div className="w-full text-3xl font-bold mt-20 mb-[50px]">수정하기</div>
       <EditorComponent
+        qnaTypes={await getQnaTypes()}
         qnaNotice={(await getSiteContent()).notices.qna}
         grade_id={currentUser?.grade_id}
         board_id={boardId}

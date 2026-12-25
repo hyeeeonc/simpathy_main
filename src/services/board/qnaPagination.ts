@@ -14,7 +14,7 @@ export function getQnaSearchConditions(
         ? Number(isAnswered)
         : undefined,
     post_qnatype:
-      typeof qnaType === 'string' && ['문학', '독서', '기타'].includes(qnaType)
+      typeof qnaType === 'string' && qnaType.length > 0 && qnaType.length <= 50
         ? qnaType
         : undefined,
     post_qnatarget:
@@ -22,11 +22,28 @@ export function getQnaSearchConditions(
       ['기출문제', '강의', '기타', '교재(강의교재)', '교재(학습자료)'].includes(qnaTarget)
         ? qnaTarget
         : undefined,
-    ...(typeof search === 'string' && search && {
+    ...(typeof search === 'string' && search.trim() && {
       OR: [
-        { post_title: { contains: search } },
-        { post_contents: { contains: search } },
+        { post_title: { contains: search.trim() } },
+        { post_contents: { contains: search.trim() } },
+        { qnareply: { some: { reply_content: { contains: search.trim() } } } },
       ],
     }),
+  }
+}
+
+// Match only the selected author's own reply, not every sibling on that question.
+export function getReplySearchConditions(params: QnaSearchParams): Prisma.qnareplyWhereInput {
+  const text = typeof params.search === 'string' ? params.search.trim() : ''
+  const qnapost = getQnaSearchConditions({ ...params, search: undefined })
+  if (!text) return { qnapost }
+  const match = { contains: text }
+  return {
+    qnapost,
+    OR: [
+      { reply_content: match },
+      { qnapost: { post_title: match } },
+      { qnapost: { post_contents: match } },
+    ],
   }
 }

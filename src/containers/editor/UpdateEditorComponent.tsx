@@ -73,6 +73,7 @@ const EditorHeaderSelectorContainer = styled.div`
 `
 
 interface UpdateEditorComponentProps {
+  qnaTypes: string[]
   qnaNotice: string
   grade_id?: number
   boards?: Board[]
@@ -83,6 +84,7 @@ interface UpdateEditorComponentProps {
 }
 
 const UpdateEditorComponent = ({
+  qnaTypes,
   qnaNotice,
   grade_id = 0,
   boards = [],
@@ -313,7 +315,10 @@ const UpdateEditorComponent = ({
   }
 
   // 질문게시판 관련
-  const [qnaType, setQnaType] = useState('문학')
+  const [qnaType, setQnaType] = useState(post.post_qnatype ?? qnaTypes[0])
+  const availableQnaTypes = boardType === 1 && !qnaTypes.includes(post.post_qnatype)
+    ? [post.post_qnatype, ...qnaTypes]
+    : qnaTypes
   const [qnaTarget, setQnaTarget] = useState('강의')
 
   const qnaTypeHandler = (type: string) => {
@@ -488,6 +493,12 @@ const UpdateEditorComponent = ({
           return
         }
 
+        if (response.status === 400) {
+          alert('질문유형 설정이 바뀌었습니다. 새로고침한 뒤 유형을 확인해 주세요.')
+          setOffButton(false)
+          return
+        }
+
         if (response.ok) {
           const responseData = await response.json()
           const { post_id } = responseData // post_id 추출
@@ -534,31 +545,12 @@ const UpdateEditorComponent = ({
         {boardType === 1 && (
           <>
             <QnaNotice text={qnaNotice} />
-            <div className="flex h-[45px] w-max gap-4 mb-[10px]">
-              <Button
-                variant={qnaType === '문학' ? 'filled' : 'outlined'}
-                onClick={() => {
-                  qnaTypeHandler('문학')
-                }}
-              >
-                문학
-              </Button>
-              <Button
-                variant={qnaType === '독서' ? 'filled' : 'outlined'}
-                onClick={() => {
-                  qnaTypeHandler('독서')
-                }}
-              >
-                독서
-              </Button>
-              <Button
-                variant={qnaType === '기타' ? 'filled' : 'outlined'}
-                onClick={() => {
-                  qnaTypeHandler('기타')
-                }}
-              >
-                기타
-              </Button>
+            <div className="mb-2.5 flex flex-wrap gap-2">
+              {availableQnaTypes.map(type => (
+                <Button key={type} variant={qnaType === type ? 'filled' : 'outlined'} onClick={() => qnaTypeHandler(type)}>
+                  {type}
+                </Button>
+              ))}
             </div>
           </>
         )}
