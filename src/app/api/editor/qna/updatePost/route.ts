@@ -1,3 +1,4 @@
+import { getQnaAccess } from '@/services/board/qnaAccess'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import { getQnaTypes } from '@/services/board/qnaTypes'
@@ -7,6 +8,7 @@ import { Prisma } from '@prisma/client'
 export async function PUT(request: Request) {
   const currentUser = await getCurrentUser()
   if (!currentUser) return new Response(null, { status: 401 })
+  if (!(await getQnaAccess(currentUser.grade_id)).write) return new Response(null, { status: 403 })
 
   const { post_qnatype, post_id, post_qnatarget, post_title, post_contents } =
     await request.json()

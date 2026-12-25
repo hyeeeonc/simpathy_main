@@ -20,8 +20,8 @@ const MyPagePosting = ({
 }: {
   grade: string
   boards: number
-  replies: number
-  questions: number
+  replies: number | null
+  questions: number | null
   user_id: string
 }) => {
   return (
@@ -41,23 +41,27 @@ const MyPagePosting = ({
           </ContentBoxClickableContentWrapper>
         </Link>
 
-        <Link href={`/board/qna/user/${encodeURIComponent(user_id)}`}>
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              내가 작성한 질문
-            </ContentBoxCellContentTitle>
-            <ContentBoxCellContent>{questions}개</ContentBoxCellContent>
-          </ContentBoxClickableContentWrapper>
-        </Link>
+        {questions !== null && replies !== null && (
+          <>
+            <Link href={`/board/qna/user/${encodeURIComponent(user_id)}`}>
+              <ContentBoxClickableContentWrapper>
+                <ContentBoxCellContentTitle>
+                  내가 작성한 질문
+                </ContentBoxCellContentTitle>
+                <ContentBoxCellContent>{questions}개</ContentBoxCellContent>
+              </ContentBoxClickableContentWrapper>
+            </Link>
 
-        <Link href={`/board/qna/reply/${encodeURIComponent(user_id)}`}>
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              내가 작성한 답변
-            </ContentBoxCellContentTitle>
-            <ContentBoxCellContent>{replies}개</ContentBoxCellContent>
-          </ContentBoxClickableContentWrapper>
-        </Link>
+            <Link href={`/board/qna/reply/${encodeURIComponent(user_id)}`}>
+              <ContentBoxClickableContentWrapper>
+                <ContentBoxCellContentTitle>
+                  내가 작성한 답변
+                </ContentBoxCellContentTitle>
+                <ContentBoxCellContent>{replies}개</ContentBoxCellContent>
+              </ContentBoxClickableContentWrapper>
+            </Link>
+          </>
+        )}
         {/* <Link href="/consulting/check">
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>

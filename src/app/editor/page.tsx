@@ -1,3 +1,5 @@
+import { getQnaAccess } from '@/services/board/qnaAccess'
+import { getBoardPermissions, getGrades } from '@/services/grades'
 import { getQnaTypes } from '@/services/board/qnaTypes'
 import { getSiteContent } from '@/services/siteSettings'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -11,41 +13,35 @@ const EditorComponent = dynamic(
 
 const Editor = async (props: any) => {
   const currentUser = await getCurrentUser()
-  if (!currentUser || currentUser.grade_id >= 6) {
-    return (
-      <div className="w-full flex justify-center text-xl font-bold mb-[100px]">
-        접근 권한이 없습니다.
-      </div>
-    )
-  }
+  if (!currentUser) return <div>로그인이 필요합니다.</div>
+  const grades = getGrades()
+  const [permissions, qna] = await Promise.all([
+    getBoardPermissions(currentUser.grade_id, grades), getQnaAccess(currentUser.grade_id, grades),
+  ])
 
   const [userBoards, content, qnaTypes] = await Promise.all([
-    prisma.board.findMany({ where: { board_write_auth: { gte: currentUser.grade_id } } }),
+    prisma.board.findMany({ where: permissions.where('board_write_auth') }),
     getSiteContent(),
     getQnaTypes(),
   ])
 
-  const boardParamHandler = () => {
-    const board = props.searchParams.board_id
-    if (!/^\d+$/.test(board) || board === undefined || board === null) return 0
-    else if (Number(board) < 1) return 0
+  const requestedId = Number(props.searchParams.board_id)
+  const selected = userBoards.find(board => board.board_id === requestedId)
+  if (requestedId > 0 && !selected) return <div>작성 권한이 없습니다.</div>
+  const boards = userBoards
 
-    const boardExists = userBoards.some(
-      userBoard => userBoard.board_id === Number(board),
-    )
-    if (!boardExists) return 0
-    return Number(board)
-  }
-
+  if (!boards.length && !qna.write) return <div>작성 권한이 없습니다.</div>
 
   return (
     <div>
-      <div className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</div>
+      <h1 className="w-full text-3xl font-bold mt-20 mb-[50px]">글 쓰기</h1>
       <EditorComponent
+        key={selected?.board_id ?? 0}
+        canWriteQna={qna.write}
         qnaTypes={qnaTypes}
         notices={content.notices}
-        board_id={boardParamHandler()}
-        boards={userBoards}
+        board_id={selected?.board_id ?? 0}
+        boards={boards}
       />
     </div>
   )

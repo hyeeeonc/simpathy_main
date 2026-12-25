@@ -1,3 +1,5 @@
+import { getQnaAccess } from '@/services/board/qnaAccess'
+import { isStaff } from '@/services/gradeLabels'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { NextResponse } from 'next/server'
 import prisma from '@/libs/prisma'
@@ -8,6 +10,10 @@ export async function POST(req: Request) {
     const currentUser = await getCurrentUser()
     if (!currentUser) {
       return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 })
+    }
+
+    if (!isStaff(currentUser.grade_id) || !(await getQnaAccess(currentUser.grade_id)).write) {
+      return NextResponse.json({ error: '질문게시판에 접근할 수 없습니다.' }, { status: 403 })
     }
 
     const { post_id } = await req.json()
@@ -59,6 +65,10 @@ export async function DELETE(req: Request) {
     const currentUser = await getCurrentUser()
     if (!currentUser) {
       return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 })
+    }
+
+    if (!isStaff(currentUser.grade_id) || !(await getQnaAccess(currentUser.grade_id)).write) {
+      return NextResponse.json({ error: '질문게시판에 접근할 수 없습니다.' }, { status: 403 })
     }
 
     const { post_id } = await req.json()

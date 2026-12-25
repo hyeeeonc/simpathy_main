@@ -107,6 +107,7 @@ const NoticeContainer = styled.div`
 `
 
 interface EditorComponentProps {
+  canWriteQna: boolean
   qnaTypes: string[]
   notices: { qna: string; reviewVideo: string }
   boards?: Board[]
@@ -114,13 +115,14 @@ interface EditorComponentProps {
 }
 
 const EditorComponent = ({
+  canWriteQna,
   qnaTypes,
   notices,
   boards = [],
   board_id = 0,
 }: EditorComponentProps) => {
   const { loginRequired, handleUnauthorized, closeLogin } = useWriteSession()
-  const [boardType, setBoardType] = useState(0)
+  const [boardType, setBoardType] = useState(boards.length ? 0 : 1)
 
   const quillInstance = useRef<ReactQuill>(null)
 
@@ -458,22 +460,22 @@ const EditorComponent = ({
       {loginRequired && <WriteSessionDialog onClose={closeLogin} />}
       <EditorHeaderConatier>
         <div className="flex h-[45px] w-max gap-4 mb-[10px]">
-          <Button
+          {boards.length > 0 && <Button
             variant={boardType === 0 ? 'filled' : 'outlined'}
             onClick={() => {
               boardTypeHandler(0)
             }}
           >
             일반
-          </Button>
-          <Button
+          </Button>}
+          {canWriteQna && <Button
             variant={boardType === 1 ? 'filled' : 'outlined'}
             onClick={() => {
               boardTypeHandler(1)
             }}
           >
             질문
-          </Button>
+          </Button>}
         </div>
         {boardType === 1 && (
           <>

@@ -1,3 +1,4 @@
+import { getQnaAccess } from '@/services/board/qnaAccess'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import prisma from '@/libs/prisma'
 import getCurrentUser from '@/services/getCurrentUser'
@@ -10,14 +11,15 @@ async function Mypage() {
 
   if (currentUser && currentUser.grade_id > 0) {
     const { user_id, user_name, grade_id } = currentUser
+    const qna = await getQnaAccess(grade_id)
     const [grade, replies, boards, questions] = await Promise.all([
       prisma.grade.findUnique({
         where: { grade_id },
         select: { grade_name: true },
       }),
-      prisma.qnareply.count({ where: { user_id, qnapost: activeQuestionWhere } }),
+      qna.read ? prisma.qnareply.count({ where: { user_id, qnapost: activeQuestionWhere } }) : null,
       prisma.post.count({ where: { user_id } }),
-      prisma.qnapost.count({ where: { AND: [activeQuestionWhere, { user_id }] } }),
+      qna.read ? prisma.qnapost.count({ where: { AND: [activeQuestionWhere, { user_id }] } }) : null,
     ])
 
     return (

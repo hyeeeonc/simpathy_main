@@ -1,3 +1,4 @@
+import { getQnaAccess } from '@/services/board/qnaAccess'
 import { redirect } from 'next/navigation'
 import { isArchivedQuestion } from '@/services/board/qnaArchive'
 import { getSiteContent } from '@/services/siteSettings'
@@ -30,6 +31,9 @@ export const dynamic = 'force-dynamic'
 const PostPage = async (props: any) => {
   const post_id = Number(props.params.postid)
   const currentUser = await getCurrentUser()
+  if (!currentUser) return <div>로그인이 필요합니다.</div>
+  const access = await getQnaAccess(currentUser.grade_id)
+  if (!access.read) return <div>권한이 없습니다.</div>
   const currentPost = await prisma.qnapost.findUnique({
     where: { post_id },
     include: {
@@ -177,14 +181,6 @@ const PostPage = async (props: any) => {
     }
   })
 
-  if (
-    !currentUser ||
-    currentUser.grade_id === undefined ||
-    currentUser.grade_id >= 6
-  ) {
-    return <div>권한이 없습니다.</div>
-  }
-
   const formattedDate = formatSeoulDate(currentPost.post_upload_time, true)
 
   const renderReplyEditor = () => {
@@ -283,18 +279,19 @@ const PostPage = async (props: any) => {
         <div className="text-sky-800 text-xl font-bold my-[20px]">답변</div>
         <QnaReplyList
           user={currentUser}
+          readOnly={!access.write}
           replies={updatedReplies}
           post_id={post_id}
         />
-        {renderReplyEditor()}
+        {access.write && renderReplyEditor()}
       </div>
       <div className="flex justify-end items-center w-full my-[20px]">
-        {currentUser.grade_id <= 2 && <QnaAnsweredButton post_id={post_id} />}
-        {currentUser.user_id === currentPost.user_id &&
+        {access.write && currentUser.grade_id <= 2 && <QnaAnsweredButton post_id={post_id} />}
+        {access.write && currentUser.user_id === currentPost.user_id &&
           currentPost.post_isAnswered === 1 && (
             <QnaReansweredButton post_id={post_id} />
           )}
-        {currentPost.user_id === currentUser?.user_id && (
+        {access.write && currentPost.user_id === currentUser?.user_id && (
           <>
             <PostDeleteButton
               can_edit={currentPost.user_id === currentUser?.user_id}

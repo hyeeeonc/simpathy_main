@@ -1,4 +1,6 @@
+import { getQnaAccess } from '@/services/board/qnaAccess'
 import { notFound } from 'next/navigation'
+import { getBoardPermissions } from '@/services/grades'
 import { activeQuestionWhere } from '@/services/board/qnaArchive'
 import { getQnaTypes } from '@/services/board/qnaTypes'
 import { getSiteContent } from '@/services/siteSettings'
@@ -43,8 +45,7 @@ const PostUpdatePage = async (props: any) => {
 
   if (
     !currentUser ||
-    currentUser.grade_id === undefined ||
-    currentUser.grade_id >= 6 ||
+    (board_type === 1 && !(await getQnaAccess(currentUser.grade_id)).write) ||
     currentPost.user_id !== currentUser.user_id
   ) {
     return (
@@ -54,8 +55,9 @@ const PostUpdatePage = async (props: any) => {
     )
   }
 
+  const permissions = await getBoardPermissions(currentUser.grade_id)
   const [userBoards, content, qnaTypes] = await Promise.all([
-    prisma.board.findMany({ where: { board_write_auth: { gte: currentUser.grade_id } } }),
+    prisma.board.findMany({ where: permissions.where('board_write_auth') }),
     getSiteContent(),
     getQnaTypes(),
   ])
@@ -63,7 +65,10 @@ const PostUpdatePage = async (props: any) => {
   let boardId = 0
   if (board_type === 0) {
     boardId = currentPost.board_id
-    if (!userBoards.some(board => board.board_id === boardId)) return <div>수정 권한이 없습니다.</div>
+    const selected = userBoards.find(board => board.board_id === boardId)
+    if (!selected) {
+      return <div>수정 권한이 없습니다.</div>
+    }
   }
 
   return (
