@@ -24,6 +24,10 @@ export async function DELETE(request: Request) {
     return new Response('Forbidden: Access denied', { status: 403 })
   }
 
+  if (user_id === '(알 수 없음)') {
+    return new Response('삭제할 수 없는 사용자입니다.', { status: 400 })
+  }
+
   // 외래키 값들을 "(알 수 없음)"으로 업데이트
   await prisma.attend.updateMany({
     where: { user_id },
