@@ -1,5 +1,6 @@
 'use client'
 
+import { qnaUserPath } from '@/services/board/qnaUserPath'
 import {
   ContentBoxCellContainer,
   ContentBoxCellContentContainer,
@@ -20,8 +21,8 @@ const MyPagePosting = ({
 }: {
   grade: string
   boards: number
-  replies: number
-  questions: number
+  replies: number | null
+  questions: number | null
   user_id: string
 }) => {
   return (
@@ -32,7 +33,7 @@ const MyPagePosting = ({
           <ContentBoxCellContentTitle>회원 등급</ContentBoxCellContentTitle>
           <ContentBoxCellContent>{grade}</ContentBoxCellContent>
         </ContentBoxCellContentWrapper>
-        <Link href={`/board?searchType=writer&search=${user_id}`}>
+        <Link href={`/board?searchType=writer&search=${encodeURIComponent(user_id)}`}>
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>
               내가 작성한 글
@@ -41,31 +42,27 @@ const MyPagePosting = ({
           </ContentBoxClickableContentWrapper>
         </Link>
 
-        <Link href={`/board/qna/user/${user_id}`}>
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              내가 작성한 질문
-            </ContentBoxCellContentTitle>
-            <ContentBoxCellContent>{questions}개</ContentBoxCellContent>
-          </ContentBoxClickableContentWrapper>
-        </Link>
+        {questions !== null && replies !== null && (
+          <>
+            <Link href={qnaUserPath('user', user_id)}>
+              <ContentBoxClickableContentWrapper>
+                <ContentBoxCellContentTitle>
+                  내가 작성한 질문
+                </ContentBoxCellContentTitle>
+                <ContentBoxCellContent>{questions}개</ContentBoxCellContent>
+              </ContentBoxClickableContentWrapper>
+            </Link>
 
-        <Link href={`/board/qna/reply/${user_id}`}>
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              내가 작성한 답변
-            </ContentBoxCellContentTitle>
-            <ContentBoxCellContent>{replies}개</ContentBoxCellContent>
-          </ContentBoxClickableContentWrapper>
-        </Link>
-        {/* <Link href="/consulting/check">
-          <ContentBoxClickableContentWrapper>
-            <ContentBoxCellContentTitle>
-              상담 신청 현황
-            </ContentBoxCellContentTitle>
-            <ContentBoxCellContent></ContentBoxCellContent>
-          </ContentBoxClickableContentWrapper>
-        </Link> */}
+            <Link href={qnaUserPath('reply', user_id)}>
+              <ContentBoxClickableContentWrapper>
+                <ContentBoxCellContentTitle>
+                  내가 작성한 답변
+                </ContentBoxCellContentTitle>
+                <ContentBoxCellContent>{replies}개</ContentBoxCellContent>
+              </ContentBoxClickableContentWrapper>
+            </Link>
+          </>
+        )}
         <Link href="/mypage/update-password">
           <ContentBoxClickableContentWrapper>
             <ContentBoxCellContentTitle>
