@@ -10,11 +10,11 @@ const BoardWriteButtonContainer = styled.div`
   margin-bottom: 20px;
 `
 
-const BoardWriteButton = ({ board_id }: { board_id: number }) => {
+const BoardWriteButton = ({ board_id, label = '글쓰기' }: { board_id: number; label?: string }) => {
   return (
     <BoardWriteButtonContainer>
       <Link href={`/editor?board_id=${board_id}`}>
-        <Button variant="outlined">글쓰기</Button>
+        <Button variant="outlined">{label}</Button>
       </Link>
     </BoardWriteButtonContainer>
   )
