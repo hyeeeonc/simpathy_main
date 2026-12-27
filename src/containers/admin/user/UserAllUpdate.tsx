@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import { useRef } from 'react'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
@@ -9,13 +9,10 @@ import {
   ContentBoxCellContentWrapper,
   ContentBoxCellContentTitle,
   ContentBoxCellContent,
-  ContentBoxClickableContentWrapper,
 } from '@/components/ContentBox'
-import { Input, Button } from '@material-tailwind/react'
-import { Board, Category } from '@/types/board'
-import { Grade, UserNoPw } from '@/types/auth'
+import { Button } from '@material-tailwind/react'
+import { Grade } from '@/types/auth'
 import { Branch } from '@/types/branch'
-import { parse } from 'path'
 
 const AdminBranchUpdateWrapper = styled.div`
   position: fixed;
@@ -72,47 +69,32 @@ const UserAllUpdate: React.FC<BoardUpdateProps> = ({
   branches,
   onClose,
 }) => {
-  const [grade, setGrade] = useState(0)
-  const [branch, setBranch] = useState(0)
+  const gradeSelect = useRef<HTMLSelectElement>(null)
+  const branchSelect = useRef<HTMLSelectElement>(null)
 
-  const handleSelectChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const { name, value } = e.target
-    if (name == 'grade') {
-      setGrade(parseInt(value))
-    } else if (name == 'branch') {
-      setBranch(parseInt(value))
-    }
-  }
+  if (!isOpen) return null
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async () => {
+    const grade = gradeSelect.current?.value
+    const branch = branchSelect.current?.value
+    if (!users?.size || !grade || !branch) return
 
-    if (users) {
-      const user_ids = Array.from(users)
+    const res = await fetch('/api/user/updateUserAll', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_ids: Array.from(users),
+        grade_id: Number(grade),
+        branch_id: Number(branch),
+      }),
+    })
 
-      // API로 전송할 데이터 준비
-      const data = {
-        user_ids, // 여러 user_id
-        grade_id: grade, // 선택된 grade_id
-        branch_id: branch, // 선택된 branch_id
-      }
-
-      // API 요청 보내기
-      const res = await fetch('/api/user/updateUserAll', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      })
-
-      if (res.ok) {
-        alert('사용자 정보가 업데이트되었습니다.')
-        onClose() // 업데이트 완료 후 모달 닫기
-        window.location.reload() // 페이지 새로고침
-      } else {
-        alert('사용자 정보 업데이트 실패.')
-      }
+    if (res.ok) {
+      alert('사용자 정보가 업데이트되었습니다.')
+      onClose()
+      window.location.reload()
+    } else {
+      alert('사용자 정보 업데이트 실패.')
     }
   }
 
@@ -170,10 +152,7 @@ const UserAllUpdate: React.FC<BoardUpdateProps> = ({
 
   return (
     <>
-      <AdminBranchUpdateWrapper
-        onClick={onClose}
-        style={{ display: isOpen ? 'flex' : 'none' }}
-      >
+      <AdminBranchUpdateWrapper onClick={onClose}>
         <AdminBranchUpdateContainer onClick={e => e.stopPropagation()}>
           <ContentBoxCellContainer>
             <ContentBoxCellTitle>{users?.size}명 수정</ContentBoxCellTitle>
@@ -185,9 +164,9 @@ const UserAllUpdate: React.FC<BoardUpdateProps> = ({
               <ContentBoxCellContentWrapper>
                 <ContentBoxCellContentTitle>등급</ContentBoxCellContentTitle>
                 <ContentBoxCellContent>
-                  <select name="grade" onChange={handleSelectChange}>
-                    {grades?.map((grade, index) => (
-                      <option key={index} value={grade.grade_id}>
+                  <select name="grade" ref={gradeSelect}>
+                    {grades?.map(grade => (
+                      <option key={grade.grade_id} value={grade.grade_id}>
                         {grade.grade_name}
                       </option>
                     ))}
@@ -198,9 +177,9 @@ const UserAllUpdate: React.FC<BoardUpdateProps> = ({
               <ContentBoxCellContentWrapper>
                 <ContentBoxCellContentTitle>지점</ContentBoxCellContentTitle>
                 <ContentBoxCellContent>
-                  <select name="branch" onChange={handleSelectChange}>
-                    {branches?.map((branch, index) => (
-                      <option key={index} value={branch.branch_id}>
+                  <select name="branch" ref={branchSelect}>
+                    {branches?.map(branch => (
+                      <option key={branch.branch_id} value={branch.branch_id}>
                         {branch.branch_name}
                       </option>
                     ))}
@@ -212,6 +191,7 @@ const UserAllUpdate: React.FC<BoardUpdateProps> = ({
                 <Button
                   style={{ marginRight: '10px' }}
                   color="blue"
+                  disabled={!users?.size || !grades?.length || !branches?.length}
                   onClick={handleSubmit}
                 >
                   수정하기

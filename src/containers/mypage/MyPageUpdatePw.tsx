@@ -9,6 +9,7 @@ import {
   ContentBoxCellContent,
   ContentBoxClickableContentWrapper,
 } from '@/components/ContentBox'
+import { signOut } from 'next-auth/react'
 import Link from 'next/link'
 import { Input } from '@material-tailwind/react'
 import { ChangeEvent, useState } from 'react'
@@ -57,7 +58,9 @@ const MyPageUpdatePw = () => {
       .then(res => {
         if (res.status === 200) {
           alert('비밀번호가 변경되었습니다.')
-          window.location.href = '/mypage'
+          void signOut({ callbackUrl: '/signin' })
+        } else if (res.status === 400) {
+          alert('새 비밀번호는 양끝 공백을 제외하고 8자 이상, 전체 72바이트 이내로 입력해 주세요.')
         } else if (res.status === 401) {
           alert('기존 비밀번호를 확인해 주세요.')
         } else {
@@ -110,7 +113,7 @@ const MyPageUpdatePw = () => {
             paddingLeft: '30px',
           }}
         >
-          * 비밀번호 조회는 불가능하며, 비밀번호를 분실한 경우 조교에게 초기화를
+          * 비밀번호 조회는 불가능하며, 비밀번호를 분실한 경우 운영자에게 초기화를
           요청하시기 바랍니다.
         </ContentBoxCellContentTitle>
       </ContentBoxCellContentContainer>

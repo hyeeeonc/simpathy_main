@@ -4,8 +4,8 @@ import {
   ContentBoxCellContentTitle,
   ContentBoxCellContentWrapper,
 } from '@/components/ContentBox'
-import { Grade, UserNoPw } from '@/types/auth'
-import { Branch } from '@/types/branch'
+import type { MemberOptions } from './AdminUser'
+import { UserNoPw } from '@/types/auth'
 import {
   Select,
   Option,
@@ -48,24 +48,8 @@ const UserListSelectorContainer = styled.div`
 
 const TABLE_HEAD = ['계정', '등급', '지점', '연락처', '부모님 연락처', '']
 
-const UserList = () => {
-  const [grades, setGrades] = useState<Grade[]>([])
-  const [branches, setBranches] = useState<Branch[]>([])
-
-  const getGradeData = async () => {
-    const res = await fetch(`/api/user/grade/getUserGradeAll`, {
-      cache: 'no-store',
-    })
-    const data = await res.json()
-    setGrades(data)
-  }
-
-  const getBranchData = async () => {
-    const res = await fetch(`/api/branch/getBranchAll`, { cache: 'no-store' })
-    const data = await res.json()
-    setBranches(data)
-  }
-
+const UserList = ({ operator, grades, branches }: MemberOptions) => {
+  const editable = grades.filter(g => operator || g.grade_id > 2)
   // 필터
   const [name, setName] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
@@ -74,48 +58,37 @@ const UserList = () => {
 
   // 유저 리스트
   const [users, setUsers] = useState<UserNoPw[]>()
-  const [showUsers, setShowUsers] = useState<UserNoPw[]>()
   const [updateUser, setUpdateUser] = useState<UserNoPw>()
 
-  const getUserData = async () => {
-    const res = await fetch(`/api/user/getUserAll`, { cache: 'no-store' })
-    const data = await res.json()
-    setUsers(data)
-    setShowUsers(data)
-  }
-
+  const [selectedUsers, setSelectedUsers] = useState<Set<string>>(new Set())
+  const [revision, setRevision] = useState(0)
   useEffect(() => {
-    getUserData()
-    getGradeData()
-    getBranchData()
-  }, [])
+    const controller = new AbortController()
+    fetch('/api/user/getUserAll', { cache: 'no-store', signal: controller.signal })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => { if (!controller.signal.aborted) setUsers(data) })
+      .catch(() => { if (!controller.signal.aborted) alert('회원 목록을 불러오지 못했습니다.') })
+    return () => controller.abort()
+  }, [revision])
 
-  const filterUsers = () => {
-    setShowUsers(
-      users?.filter(
-        user =>
-          user.user_id.includes(name) &&
-          ((user.user_phone ?? '').includes(phone) ||
-            user.user_parent_phone?.includes(phone)) &&
-          user.branch_id === (branch || user.branch_id) &&
-          user.grade_id === (grade || user.grade_id),
-      ),
-    )
-  }
-
-  useEffect(() => {
-    filterUsers()
-  }, [name, phone, branch, grade])
+  const showUsers = users?.filter(user =>
+    user.user_id.includes(name) &&
+    ((user.user_phone ?? '').includes(phone) || user.user_parent_phone?.includes(phone)) &&
+    (!branch || user.branch_id === branch) && (!grade || user.grade_id === grade),
+  ) ?? []
+  const canEdit = (user: UserNoPw) => user.user_id !== '(알 수 없음)' && (operator || user.grade_id > 2)
+  const selectable = showUsers.filter(canEdit)
 
   // modal
   const [isOpen, setIsOpen] = useState<boolean>(false)
   const onClose = () => {
     setIsOpen(false)
-    getUserData()
+    setSelectedUsers(new Set())
+    setUsers(undefined)
+    setRevision(value => value + 1)
   }
 
   // 체크박스 상태 관리
-  const [selectedUsers, setSelectedUsers] = useState<Set<string>>(new Set())
 
   const toggleSelectUser = (userId: string) => {
     const newSelectedUsers = new Set(selectedUsers)
@@ -128,10 +101,10 @@ const UserList = () => {
   }
 
   const toggleSelectAll = () => {
-    if (selectedUsers.size === showUsers?.length) {
+    if (selectable.length > 0 && selectedUsers.size === selectable.length) {
       setSelectedUsers(new Set())
     } else {
-      const allUserIds = showUsers?.map(user => user.user_id)
+      const allUserIds = selectable.map(user => user.user_id)
       setSelectedUsers(new Set(allUserIds))
     }
   }
@@ -153,6 +126,7 @@ const UserList = () => {
             <Input
               value={name}
               onChange={e => {
+                setSelectedUsers(new Set())
                 setName(e.target.value)
               }}
               label="계정"
@@ -167,6 +141,7 @@ const UserList = () => {
             <Input
               value={phone}
               onChange={e => {
+                setSelectedUsers(new Set())
                 setPhone(e.target.value)
               }}
               label="전화번호"
@@ -177,8 +152,9 @@ const UserList = () => {
 
         <UserListSelectorContainer>
           <Select
-            label="등록 지점"
+            label="등록 지점" value={branch ? String(branch) : ''}
             onChange={(e: any) => {
+              setSelectedUsers(new Set())
               setBranch(Number(e))
             }}
           >
@@ -192,8 +168,9 @@ const UserList = () => {
             ))}
           </Select>
           <Select
-            label="등급"
+            label="등급" value={grade ? String(grade) : ''}
             onChange={(e: any) => {
+              setSelectedUsers(new Set())
               setGrade(Number(e))
             }}
           >
@@ -208,6 +185,7 @@ const UserList = () => {
           color="red"
           fullWidth
           onClick={() => {
+            setSelectedUsers(new Set())
             setName('')
             setPhone('')
             setBranch(0)
@@ -236,7 +214,7 @@ const UserList = () => {
               <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-4">
                 <input
                   type="checkbox"
-                  checked={selectedUsers.size === showUsers?.length}
+                  checked={selectable.length > 0 && selectedUsers.size === selectable.length}
                   onChange={toggleSelectAll}
                 />
               </th>
@@ -274,6 +252,7 @@ const UserList = () => {
                   <td className={classes}>
                     <input
                       type="checkbox"
+                      disabled={!canEdit(user)}
                       checked={selectedUsers.has(user.user_id)}
                       onChange={() => toggleSelectUser(user.user_id)}
                     />
@@ -330,11 +309,12 @@ const UserList = () => {
                       color="blue-gray"
                       className="font-medium"
                       onClick={() => {
+                        if (!canEdit(user)) return
                         setIsOpen(true)
                         setUpdateUser(user)
                       }}
                     >
-                      Edit
+                      {canEdit(user) ? 'Edit' : ''}
                     </Typography>
                   </td>
                 </tr>
@@ -344,19 +324,20 @@ const UserList = () => {
         </table>
       </Card>
 
-      <UserUpdate
+      {isOpen && updateUser && <UserUpdate
+        operator={operator}
         isOpen={isOpen}
         onClose={onClose}
         user={updateUser}
-        grades={grades}
+        grades={editable}
         branches={branches}
-      />
+      />}
 
       <UserAllUpdate
         isOpen={isAllOpen}
         onClose={onAllClose}
         users={selectedUsers}
-        grades={grades}
+        grades={editable}
         branches={branches}
       />
     </UserListContainer>

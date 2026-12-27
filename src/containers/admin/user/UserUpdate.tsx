@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import { ChangeEvent, FormEvent, useState } from 'react'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
@@ -58,7 +58,8 @@ const AdminBoardButtonContainer = styled.div`
 
 interface BoardUpdateProps {
   isOpen: boolean
-  user: UserNoPw | undefined
+  operator: boolean
+  user: UserNoPw
   grades: Grade[] | undefined
   branches: Branch[] | undefined
   onClose: () => void
@@ -66,31 +67,13 @@ interface BoardUpdateProps {
 
 const UserUpdate: React.FC<BoardUpdateProps> = ({
   isOpen,
+  operator,
   user,
   grades,
   branches,
   onClose,
 }) => {
-  const [userData, setUserData] = useState<UserNoPw>({
-    user_id: '',
-    user_name: '',
-    user_phone: undefined,
-    user_parent_phone: undefined,
-    grade_id: 1,
-    branch_id: 1,
-  })
-
-  useEffect(() => {
-    setUserData(prevData => ({
-      ...prevData,
-      user_id: user ? user.user_id : '',
-      user_name: user ? user.user_name : '',
-      user_phone: user?.user_phone,
-      user_parent_phone: user?.user_parent_phone,
-      grade_id: user ? user.grade_id : 1,
-      branch_id: user ? user.branch_id : 1,
-    }))
-  }, [user])
+  const [userData, setUserData] = useState<UserNoPw>(user)
 
   const handleSelectChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target
@@ -213,7 +196,7 @@ const UserUpdate: React.FC<BoardUpdateProps> = ({
                 <ContentBoxCellContentTitle>연락처</ContentBoxCellContentTitle>
                 <ContentBoxCellContent>
                   <Input
-                    value={userData.user_phone}
+                    value={userData.user_phone ?? ''}
                     onChange={e => {
                       setUserData(prevData => ({
                         ...prevData,
@@ -232,7 +215,7 @@ const UserUpdate: React.FC<BoardUpdateProps> = ({
                 </ContentBoxCellContentTitle>
                 <ContentBoxCellContent>
                   <Input
-                    value={userData.user_parent_phone}
+                    value={userData.user_parent_phone ?? ''}
                     onChange={e => {
                       setUserData(prevData => ({
                         ...prevData,
@@ -279,34 +262,14 @@ const UserUpdate: React.FC<BoardUpdateProps> = ({
                 </ContentBoxCellContent>
               </ContentBoxCellContentWrapper>
 
-              {/* <ContentBoxClickableContentWrapper
-                style={{
-                  color: '#797b84',
-                  display: 'flex',
-                  justifyContent: 'center',
-                }}
-                onClick={handleSubmit}
-              >
-                수정하기
-              </ContentBoxClickableContentWrapper>
-              <ContentBoxClickableContentWrapper
-                style={{
-                  color: '#797b84',
-                  display: 'flex',
-                  justifyContent: 'center',
-                }}
-                onClick={handleSubmit}
-              >
-                비밀번호 초기화
-              </ContentBoxClickableContentWrapper> */}
               <AdminBoardButtonContainer>
-                <Button
+                {operator && <Button
                   style={{ marginRight: '10px' }}
                   color="red"
                   onClick={handlePasswordReset}
                 >
                   비번초기화
-                </Button>
+                </Button>}
                 <Button
                   style={{ marginRight: '10px' }}
                   color="blue"
