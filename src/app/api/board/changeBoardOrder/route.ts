@@ -1,45 +1,28 @@
+import { Prisma } from '@prisma/client'
 import prisma from '@/libs/prisma'
+import { moveBoard } from '@/services/board/boardOrder'
+import getCurrentUser from '@/services/getCurrentUser'
 
 export async function PUT(request: Request) {
-  const { board_id, change } = await request.json()
+  const user = await getCurrentUser()
+  if (user?.grade_id !== 1) return new Response(null, { status: user ? 403 : 401 })
+
+  const { board_id, change, neighbor_id } = await request.json().catch(() => null) ?? {}
+  if (!Number.isSafeInteger(board_id) || board_id <= 0 || (change !== 1 && change !== -1) ||
+      (neighbor_id !== undefined && (!Number.isSafeInteger(neighbor_id) || neighbor_id <= 0))) {
+    return new Response(null, { status: 400 })
+  }
 
   try {
-    const beforeBoard = await prisma.board.findUnique({
-      where: { board_id },
-    })
-
-    if (!beforeBoard) {
-      return new Response(null, { status: 404 })
-    }
-
-    const targetBoard = await prisma.board.findFirst({
-      where: {
-        category_id: beforeBoard.category_id,
-        board_order: beforeBoard.board_order + change,
-      },
-    })
-
-    if (!beforeBoard || !targetBoard) {
-      return new Response(null, { status: 404 })
-    }
-
-    const target = targetBoard.board_id
-
-    // 트랜잭션 시작
-    await prisma.$transaction([
-      prisma.board.update({
-        where: { board_id },
-        data: { board_order: { set: targetBoard.board_order } },
-      }),
-      prisma.board.update({
-        where: { board_id: target },
-        data: { board_order: { set: beforeBoard.board_order } },
-      }),
-    ])
-
-    return new Response(null, { status: 200 })
+    const status = await prisma.$transaction(
+      tx => moveBoard(tx, board_id, change, neighbor_id),
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    )
+    return new Response(null, { status })
   } catch (error) {
-    console.error('Error swapping category_order:', error)
-    return new Response(null, { status: 500 })
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      return new Response(null, { status: 409 })
+    }
+    throw error
   }
 }

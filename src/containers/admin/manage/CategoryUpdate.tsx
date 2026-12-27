@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import { ChangeEvent, FormEvent, useState } from 'react'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
@@ -50,7 +50,7 @@ const AdminBranchUpdateContainer = styled.div`
 
 interface CategoryUpdateProps {
   isOpen: boolean
-  category: Category | undefined
+  category: Category
   onClose: () => void
   categoryRefresh: () => void
 }
@@ -61,7 +61,7 @@ const CategoryUpdate: React.FC<CategoryUpdateProps> = ({
   onClose,
   categoryRefresh,
 }) => {
-  const [categoryName, setCategoryName] = useState<string>('')
+  const [categoryName, setCategoryName] = useState<string>(category.category_name)
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setCategoryName(e.target.value)
@@ -99,9 +99,6 @@ const CategoryUpdate: React.FC<CategoryUpdateProps> = ({
     }
   }
 
-  useEffect(() => {
-    setCategoryName(category?.category_name || '')
-  }, [category])
 
   return (
     <>
