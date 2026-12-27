@@ -1,9 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import Link from 'next/link'
-import { useMediaQuery } from 'react-responsive'
 
 const BoardTableContainer = styled.table`
   width: 100%;
@@ -132,18 +130,9 @@ const BoardTableMobileNoticeIndicater = styled.div`
 `
 
 const MainNoticeBoard = ({ posts }: { posts: any[] }) => {
-  const isDesktop: boolean = useMediaQuery({
-    query: '(min-width:768px)',
-  })
-  const isMobile: boolean = useMediaQuery({
-    query: '(max-width:767px)',
-  })
-
   return (
     <>
-      {isDesktop && (
-        <>
-          <BoardTableContainer>
+      <BoardTableContainer className="hidden mob:table">
             <BoardTableHeader>
               <tr>
                 <BoardTableHead style={{ width: '5%' }}>번호</BoardTableHead>
@@ -171,7 +160,7 @@ const MainNoticeBoard = ({ posts }: { posts: any[] }) => {
 
                   <BoardTableWriter>
                     <Link
-                      href={`/board?search=${post?.user_id}&searchType=writer`}
+                      href={`/board?search=${encodeURIComponent(post.user_id)}&searchType=writer`}
                     >
                       {post?.user_id}
                     </Link>
@@ -181,13 +170,10 @@ const MainNoticeBoard = ({ posts }: { posts: any[] }) => {
                 </tr>
               ))}
             </tbody>
-          </BoardTableContainer>
-        </>
-      )}
-      {isMobile && (
-        <BoardTableMobileContainer>
+      </BoardTableContainer>
+      <BoardTableMobileContainer className="mob:hidden">
           {posts.map((post: any, index: number) => (
-            <Link href={`/board/${post?.board_id}/${post?.post_id}`}>
+            <Link key={post.post_id} href={`/board/${post?.board_id}/${post?.post_id}`}>
               <BoardTableMobileItemContainer
                 key={index}
                 style={{
@@ -216,8 +202,7 @@ const MainNoticeBoard = ({ posts }: { posts: any[] }) => {
               </BoardTableMobileItemContainer>
             </Link>
           ))}
-        </BoardTableMobileContainer>
-      )}
+      </BoardTableMobileContainer>
     </>
   )
 }
