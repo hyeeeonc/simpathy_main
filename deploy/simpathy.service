@@ -1,0 +1,29 @@
+[Unit]
+Description=Simpathy Next.js
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=simpathyweb
+Group=simpathyweb
+WorkingDirectory=/srv/simpathy/app
+EnvironmentFile=/etc/simpathy/web.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=PATH=/srv/simpathy/bin:/usr/bin:/bin
+ExecStart=/srv/simpathy/bin/node --max-old-space-size=768 node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/simpathy/app/.local-uploads /srv/simpathy/app/.next/cache
+UMask=0077
+MemoryMax=1250M
+TasksMax=180
+
+[Install]
+WantedBy=multi-user.target
