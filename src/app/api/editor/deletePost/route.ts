@@ -1,39 +1,27 @@
+import getCurrentUser from '@/services/getCurrentUser'
+import { removeObject } from '@/services/uploads'
 import prisma from '@/libs/prisma'
-import { getServerSession } from 'next-auth'
 
 export async function DELETE(request: Request) {
-  const session = await getServerSession()
-  const { post_id } = await request.json()
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+  const body = await request.json().catch(() => null)
+  const post_id = body?.post_id
+  if (!Number.isSafeInteger(post_id) || post_id < 1) return new Response(null, { status: 400 })
 
-  const post = await prisma.post.findUnique({
-    where: {
-      post_id,
-    },
+  const owner = user.grade_id === 1 ? {} : { user_id: user.user_id, makeup_confirmed: false }
+  const archived = await prisma.post.updateMany({
+    where: { post_id, board_id: 13, ...owner },
+    data: { user_id: '(알 수 없음)', isNotice: false },
   })
-
-  const user = await prisma.user.findFirst({
-    where: {
-      user_id: session?.user.email,
-    },
+  if (archived.count) return new Response(null, { status: 200 })
+  const result = await prisma.$transaction(async tx => {
+    const where = { post_id, board_id: { not: 13 }, ...owner }
+    const files = await tx.file.findMany({ where: { post: where }, select: { file_addr: true } })
+    const { count } = await tx.post.deleteMany({ where })
+    return count ? files : null
   })
-
-  if (post && user && (post.user_id === user.user_id || user.grade_id === 1)) {
-    let result: any
-
-    if (post.board_id === 13) {
-      result = await prisma.post.update({
-        where: { post_id },
-        data: { user_id: '(알 수 없음)' },
-      })
-    } else {
-      result = await prisma.post.delete({
-        where: {
-          post_id,
-        },
-      })
-    }
-
-    if (!result) return new Response(null, { status: 500 })
-    else return new Response(null, { status: 200 })
-  } else return new Response(null, { status: 401 })
+  if (!result) return new Response(null, { status: 403 })
+  await Promise.all(result.map(file => removeObject(file.file_addr)))
+  return new Response(null, { status: 200 })
 }
