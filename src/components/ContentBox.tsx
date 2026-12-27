@@ -86,3 +86,16 @@ export const ContentBoxCellContent = styled.div`
     font-size: 0.8rem;
   }
 `
+
+export function ContentBoxSectionTitle({ children, spaced }: {
+  children: string
+  spaced?: boolean
+}) {
+  return (
+    <ContentBoxCellContentWrapper style={spaced ? { marginTop: '40px' } : undefined}>
+      <ContentBoxCellContentTitle as="h2" style={{ color: 'black' }}>
+        {children}
+      </ContentBoxCellContentTitle>
+    </ContentBoxCellContentWrapper>
+  )
+}
