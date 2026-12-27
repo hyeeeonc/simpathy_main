@@ -1,5 +1,14 @@
+import { notFound } from 'next/navigation'
+import { isId } from '@/services/access'
+import { isStaff } from '@/services/gradeLabels'
+import { safeHtml } from '@/services/richText'
+import { formatQnaAuthor, qnaAuthorSelect } from '@/services/board/qnaAuthor'
+import { getQnaAccess } from '@/services/board/qnaAccess'
+import { redirect } from 'next/navigation'
+import { isArchivedQuestion } from '@/services/board/qnaArchive'
+import { getSiteContent } from '@/services/siteSettings'
+import { formatSeoulDate } from '@/utils/date'
 import ReplyEditor from '@/containers/editor/ReplyEditor'
-import 'react-quill/dist/quill.snow.css'
 import '../../../../styles/post.css'
 
 import Breadcrumb from '@/containers/post/Breadcrumb'
@@ -24,33 +33,21 @@ import { useRouter } from 'next/navigation'
 export const dynamic = 'force-dynamic'
 
 const PostPage = async (props: any) => {
-  const post_id = Number(props.params.postid)
+  const post_id = Number((await props.params).postid)
+  if (!isId(post_id)) notFound()
   const currentUser = await getCurrentUser()
+  if (!currentUser) return <div>로그인이 필요합니다.</div>
+  const access = await getQnaAccess(currentUser.grade_id)
+  if (!access.read) return <div>권한이 없습니다.</div>
   const currentPost = await prisma.qnapost.findUnique({
     where: { post_id },
-    include: {
-      user: {
-        select: {
-          user_name: true,
-          grade_id: true,
-        },
-      },
-    },
-  }) as {
-    post_id: number
-    user_id: string
-    post_title: string
-    post_contents: string
-    post_qnatype: string
-    post_qnatarget: string
-    post_isAnswered: number
-    post_upload_time: Date
-    post_update_time: Date | null
-    reserve_user_id: string | null
-    user: {
-      user_name: string
-      grade_id: number
-    }
+    include: { user: { select: qnaAuthorSelect } },
+  })
+
+  if (!currentPost) return <div>존재하지 않는 게시물입니다.</div>
+  if (isArchivedQuestion(currentPost)) {
+    if (isStaff(currentUser.grade_id)) redirect(`/admin/qna/${post_id}`)
+    return <div>보관된 질문입니다.</div>
   }
 
   // 예약자 정보 가져오기
@@ -63,139 +60,24 @@ const PostPage = async (props: any) => {
     reserveUserName = reserveUser?.user_name || ''
   }
 
-  let modifiedAuthor = ''
-
-  // `user_name`과 `user_id` 수정 로직
-  if (currentPost && currentPost.user) {
-    const { user_id, user } = currentPost
-
-    // `user`가 존재하고 `user_id`가 null이 아닌지 체크
-    if (user.grade_id >= 3 && user_id !== null) {
-      const { user_name } = user
-
-      // `user_name`의 두 번째 글자를 '*'로 교체
-      let modifiedUserName = user_name
-      if (user_name.length === 4) {
-        // 마지막 글자가 숫자 또는 영어인 경우
-        const lastChar = user_name[user_name.length - 1]
-        if (/[0-9A-Za-z]/.test(lastChar)) {
-          modifiedUserName = user_name[0] + '*' + user_name.slice(2)
-        } else {
-          // 한글 이름인 경우
-          modifiedUserName = user_name.slice(0, 2) + '*' + user_name.slice(3)
-        }
-      } else if (user_name === '(알 수 없음)') {
-        modifiedUserName = user_name
-      } else if (user_name.length > 1) {
-        // 일반적인 경우 (두 번째 글자를 *)
-        modifiedUserName = user_name[0] + '*' + user_name.slice(2)
-      }
-
-      // `user_id`에서 기존 `user_name`을 수정된 `user_name`으로 교체
-      modifiedAuthor = user_id.replace(user_name, modifiedUserName)
-
-      // // 수정된 결과 반영
-      // currentPost.user_id = modifiedUserId
-      // currentPost.user.user_name = modifiedUserName // `user_name`도 수정된 값을 반영
-    }
-  }
-
-  if (!currentPost) {
-    return <div>존재하지 않는 게시물입니다.</div>
-  }
-
+  const author = formatQnaAuthor(currentPost.user_id, currentPost.user)
   const currentReply = await prisma.qnareply.findMany({
     where: { post_id },
-    orderBy: {
-      reply_upload_time: 'asc',
-    },
-    include: {
-      user: {
-        select: {
-          user_name: true,
-          grade_id: true,
-        },
-      },
-    },
+    orderBy: { reply_upload_time: 'asc' },
+    include: { user: { select: qnaAuthorSelect } },
   })
 
-  // `user_name`과 `user_id` 수정 로직
-  const updatedReplies = currentReply.map(reply => {
-    const { user_id, user } = reply
+  const updatedReplies = currentReply.map(({ user, user_id, ...reply }) => ({
+    ...reply,
+    author: formatQnaAuthor(user_id, user),
+    isOwn: currentUser.user_id === user_id,
+  }))
 
-    if (user && user.grade_id >= 3) {
-      const { user_name } = user
-
-      // `user_name`의 두 번째 글자를 '*'로 교체
-      let modifiedUserName = user_name
-      if (user_name.length === 4) {
-        // 마지막 글자가 숫자 또는 영어인 경우
-        const lastChar = user_name[user_name.length - 1]
-        if (/[0-9A-Za-z]/.test(lastChar)) {
-          modifiedUserName = user_name[0] + '*' + user_name.slice(2)
-        } else {
-          // 한글 이름인 경우
-          modifiedUserName = user_name.slice(0, 2) + '*' + user_name.slice(3)
-        }
-      } else if (user_name === '(알 수 없음)') {
-        modifiedUserName = user_name
-      } else if (user_name.length > 1) {
-        // 일반적인 경우 (두 번째 글자를 *)
-        modifiedUserName = user_name[0] + '*' + user_name.slice(2)
-      }
-
-      // `user_id`에서 기존 `user_name`을 수정된 `user_name`으로 교체
-      const modifiedUserId = user_id
-        ? user_id.replace(user_name, modifiedUserName)
-        : ''
-
-      // 결과 반환
-      return {
-        ...reply,
-        author: modifiedUserId,
-        user: {
-          ...user,
-          user_name: modifiedUserName, // `user_name`도 수정된 값을 반영
-        },
-      }
-    }
-
-    // 조건을 만족하지 않으면 원본 데이터 유지
-    return {
-      ...reply,
-      author: user_id,
-    }
-  })
-
-  if (
-    !currentUser ||
-    currentUser.grade_id === undefined ||
-    currentUser.grade_id >= 6
-  ) {
-    return <div>권한이 없습니다.</div>
-  }
-
-  // posts를 순회하면서 날짜를 변경하고 포맷팅
-
-  // Prisma에서 받아온 날짜 데이터를 JavaScript Date 객체로 변환
-  const uploadTime = new Date(currentPost.post_upload_time)
-
-  // 한국 표준시로 변경 (UTC+9)
-  const koreanTime = new Date(uploadTime.getTime())
-
-  // 날짜를 'yyyy.mm.dd hh.mm.ss' 형식의 문자열로 변환
-  const formattedDate =
-    `${koreanTime.getFullYear()}.${(koreanTime.getMonth() + 1)
-      .toString()
-      .padStart(2, '0')}.${koreanTime.getDate().toString().padStart(2, '0')} ` +
-    `${koreanTime.getHours().toString().padStart(2, '0')}:${koreanTime
-      .getMinutes()
-      .toString()
-      .padStart(2, '0')}`
+  const formattedDate = formatSeoulDate(currentPost.post_upload_time, true)
 
   const renderReplyEditor = () => {
     // grade_id가 3 이상인 경우
-    if (currentUser.grade_id > 2) {
+    if (!isStaff(currentUser.grade_id)) {
       return <QnaReplyEditor post_id={post_id} origin_id={null} />
     } else {
       // 답변 대기 중이고 예약이 없는 경우
@@ -273,7 +155,7 @@ const PostPage = async (props: any) => {
           </div>
           <div className="flex justify-end">
             <div className="text-sky-800 text-sm mb-[10px] text-right">
-              <p className="font-bold">{modifiedAuthor}</p>
+              <p className="font-bold">{author}</p>
 
               <p className="text-gray-500">{formattedDate}</p>
             </div>
@@ -281,29 +163,27 @@ const PostPage = async (props: any) => {
 
           {/* <div className="text-sky-800 text-2xl font-bold mb-[100px]"></div> */}
         </div>
-        <QnaNotice />
+        <QnaNotice text={(await getSiteContent()).notices.qna} />
         <div
           className="border-solid border-b border-b-gray-300 py-[20px] view ql-editor"
-          dangerouslySetInnerHTML={{ __html: currentPost.post_contents }}
+          dangerouslySetInnerHTML={{ __html: safeHtml(currentPost.post_contents) }}
         />
         <div className="text-sky-800 text-xl font-bold my-[20px]">답변</div>
         <QnaReplyList
           user={currentUser}
+          readOnly={!access.write}
           replies={updatedReplies}
           post_id={post_id}
         />
-        {renderReplyEditor()}
+        {access.write && renderReplyEditor()}
       </div>
       <div className="flex justify-end items-center w-full my-[20px]">
-        {currentUser.grade_id <= 2 && <QnaAnsweredButton post_id={post_id} />}
-        {currentUser.user_id === currentPost.user_id &&
+        {access.write && isStaff(currentUser.grade_id) && <QnaAnsweredButton post_id={post_id} />}
+        {access.write && currentUser.user_id === currentPost.user_id &&
           currentPost.post_isAnswered === 1 && (
-            <QnaReansweredButton
-              post_id={post_id}
-              user_id={currentPost.user_id}
-            />
+            <QnaReansweredButton post_id={post_id} />
           )}
-        {currentPost.user_id === currentUser?.user_id && (
+        {access.write && currentPost.user_id === currentUser?.user_id && (
           <>
             <PostDeleteButton
               can_edit={currentPost.user_id === currentUser?.user_id}
@@ -313,11 +193,11 @@ const PostPage = async (props: any) => {
             />
           </>
         )}
-        {currentUser.grade_id <= 1 && (
+        {currentUser.grade_id === 1 && (
           <>
             <PostDeleteButton
               can_edit={false}
-              qna_can_delete={currentUser.grade_id <= 1}
+              qna_can_delete={currentUser.grade_id === 1}
               board_type={1}
               post_id={post_id}
               board_id={0}
