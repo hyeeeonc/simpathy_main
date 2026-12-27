@@ -1,6 +1,5 @@
 'use client'
 
-import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
   ContentBoxCellContentContainer,
@@ -10,48 +9,24 @@ import {
   ContentBoxCellContent,
   ContentBoxClickableContentWrapper,
 } from '@/components/ContentBox'
-import { ChangeEvent, FormEvent, useEffect, useReducer, useState } from 'react'
-import { Grade, User, UserNoPw } from '@/types/auth'
+import { ChangeEvent, FormEvent, useState } from 'react'
+import { Grade, User } from '@/types/auth'
 import { Branch } from '@/types/branch'
 import UserList from './UserList'
 
-const BoardItems = styled.div`
-  display: flex;
-  justify-content: space-between;
+export type MemberOptions = { operator: boolean; grades: Grade[]; branches: Branch[] }
 
-  width: 100%;
-
-  padding: 15px 20px;
-
-  margin: 5px 0;
-`
-
-const AdminUser = () => {
-  const [grades, setGrades] = useState<Grade[]>()
-  const [branches, setBranches] = useState<Branch[]>()
+const AdminUser = ({ operator, grades, branches }: MemberOptions) => {
+  const editable = grades.filter(g => operator || g.grade_id > 2)
   const [user, setUser] = useState<User>({
     user_id: '',
     user_pw: '',
     user_name: '',
     user_phone: '',
     user_parent_phone: '',
-    grade_id: 1,
-    branch_id: 1,
+    grade_id: editable[0]?.grade_id ?? 0,
+    branch_id: branches[0]?.branch_id ?? 0,
   })
-
-  const getGradeData = async () => {
-    const res = await fetch(`/api/user/grade/getUserGradeAll`, {
-      cache: 'no-store',
-    })
-    const data = await res.json()
-    setGrades(data)
-  }
-
-  const getBranchData = async () => {
-    const res = await fetch(`/api/branch/getBranchAll`, { cache: 'no-store' })
-    const data = await res.json()
-    setBranches(data)
-  }
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -108,18 +83,12 @@ const AdminUser = () => {
         alert('정상적으로 반영되었습니다.')
         location.reload()
       } else {
-        console.error('Error creating branch:', response.statusText)
-        // Handle errors, e.g., show an error message to the user
+        alert(response.status === 409 ? '계정 중복 또는 등급과 지점을 확인해 주세요.' : '회원 정보와 비밀번호를 확인해 주세요. 비밀번호는 8자 이상, 72바이트 이내입니다.')
       }
-    } catch (error: any) {
-      console.error('Error creating branch:', error.message)
+    } catch {
+      alert('회원 등록에 실패했습니다.')
     }
   }
-
-  useEffect(() => {
-    getGradeData()
-    getBranchData()
-  }, [])
 
   return (
     <>
@@ -159,8 +128,8 @@ const AdminUser = () => {
                 name="user_pw"
                 value={user.user_pw}
                 onChange={handleChange}
-                type="text"
-                placeholder="생년월일 6자리"
+                type="password" autoComplete="new-password"
+                placeholder="8자 이상, 72바이트 이내"
               />
             </ContentBoxCellContent>
           </ContentBoxCellContentWrapper>
@@ -198,7 +167,7 @@ const AdminUser = () => {
                 value={user.grade_id}
                 onChange={handleSelectChange}
               >
-                {grades?.map((grade, index) => (
+                {editable.map((grade, index) => (
                   <option key={index} value={grade.grade_id}>
                     {grade.grade_name}
                   </option>
@@ -239,7 +208,7 @@ const AdminUser = () => {
         <ContentBoxCellTitle style={{ width: '100%' }}>
           유저 관리
         </ContentBoxCellTitle>
-        <UserList />
+        <UserList grades={grades} branches={branches} operator={operator} />
       </ContentBoxCellContainer>
     </>
   )

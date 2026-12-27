@@ -1,33 +1,16 @@
 import prisma from '@/libs/prisma'
-import * as bcrypt from 'bcrypt'
-import { getServerSession } from 'next-auth'
+import { hash } from 'bcrypt'
+import { requireUser } from '@/services/access'
 
 export async function PUT(request: Request) {
-  try {
-    const session = await getServerSession()
-    const user = await prisma.user.findFirst({
-      where: {
-        user_id: session?.user.email,
-      },
-    })
-
-    const { user_id } = await request.json()
-
-    if (user && user.grade_id === 1) {
-      const new_user = await prisma.user.update({
-        where: {
-          user_id,
-        },
-        data: {
-          user_pw: await bcrypt.hash('123456', 10),
-        },
-      })
-
-      if (!new_user) return new Response(null, { status: 500 }) // 서버 에러
-      else return new Response(null, { status: 200 })
-    } else return new Response(null, { status: 403 }) // 권한 없음
-  } catch (error) {
-    console.error(error)
-    return new Response(null, { status: 500 }) // 서버 에러
-  }
+  const actor = await requireUser('operator')
+  if (actor instanceof Response) return actor
+  const { user_id } = await request.json().catch(() => null) ?? {}
+  if (typeof user_id !== 'string' || !user_id.trim() || user_id.length > 50) return new Response(null, { status: 400 })
+  const result = await prisma.user.updateMany({
+    where: { user_id, NOT: { user_id: '(알 수 없음)' } },
+    data: { user_pw: await hash('123456', 12) },
+  })
+  if (!result.count) return new Response(null, { status: 404 })
+  return new Response(null, { status: 200 })
 }
