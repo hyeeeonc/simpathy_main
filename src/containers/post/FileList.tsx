@@ -29,14 +29,14 @@ const FileListItems = styled.div`
   word-break: break-all;
 `
 
-const FileList = ({ files }: { files: any[] }) => {
+const FileList = ({ files }: { files: { file_name: string; file_id: number }[] }) => {
   if (files.length === 0) return null
   return (
     <FileListContainer>
       <FileListTitle>첨부파일</FileListTitle>
-      {files.map((file, index) => (
-        <FileListItems>
-          <a href={file.file_addr} key={index}>
+      {files.map(file => (
+        <FileListItems key={file.file_id}>
+          <a href={'/api/editor/files/' + file.file_id}>
             {file.file_name}
           </a>
         </FileListItems>

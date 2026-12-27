@@ -26,12 +26,14 @@ export const PostDeleteButton = ({
   board_id,
   board_type,
   can_edit,
+  returnPath,
   qna_can_delete = false
 }: {
   post_id: number
   board_id: number
   board_type: number
   can_edit: boolean
+  returnPath?: string
   qna_can_delete?: boolean
 }) => {
   const router = useRouter()
@@ -53,7 +55,7 @@ export const PostDeleteButton = ({
       if (response.ok) {
         alert('글이 삭제되었습니다.')
         router.refresh()
-        router.push(`/board/${board_id}`)
+        router.push(returnPath ?? `/board/${board_id}`)
       } else if (response.status === 401) {
         alert('권한이 없습니다.')
         // Handle errors, e.g., show an error message to the user
