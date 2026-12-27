@@ -1,0 +1,46 @@
+import { readReply } from '@/services/board/replyInput'
+import { getQnaAccess } from '@/services/board/qnaAccess'
+import { activeQuestionWhere } from '@/services/board/qnaArchive'
+import { Prisma } from '@prisma/client'
+import prisma from '@/libs/prisma'
+import getCurrentUser from '@/services/getCurrentUser'
+
+export async function writeQnaReply(request: Request, requireOrigin = false) {
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+  if (!(await getQnaAccess(user.grade_id)).write) return new Response(null, { status: 403 })
+
+  const input = await readReply(request, requireOrigin)
+  if (!input) return new Response(null, { status: 400 })
+  const { post_id, reply_content, origin_id } = input
+
+  const status = await prisma.$transaction(async tx => {
+    const question = await tx.qnapost.findUnique({
+      where: { post_id, ...activeQuestionWhere },
+      select: { post_id: true },
+    })
+    if (!question) return 404
+
+    if (requireOrigin) {
+      const parent = await tx.qnareply.findUnique({
+        where: { reply_id: origin_id, post_id, origin_id: null },
+        select: { reply_id: true },
+      })
+      if (!parent) return 404
+    }
+
+    await tx.qnareply.create({
+      data: {
+        user_id: user.user_id,
+        post_id,
+        reply_content,
+        origin_id: requireOrigin ? origin_id : null,
+        reply_upload_time: new Date(),
+      },
+    })
+
+    return 200
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+
+  return new Response(null, { status })
+}
