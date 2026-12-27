@@ -1,120 +1,40 @@
-// import prisma from '@/libs/prisma'
+import type { Prisma } from '@prisma/client'
+import { readQnaFilters, type QnaSearchParams } from './qnaFilters'
 
-// export default async function qnaPagination(
-//   page: number,
-//   pageSize: number,
+export function getQnaSearchConditions(
+  params: QnaSearchParams,
+  includeReopened = false,
+): Prisma.qnapostWhereInput {
+  const { search, isAnswered, qnaType, qnaTarget } = readQnaFilters(params)
+  return {
+    post_isAnswered:
+      isAnswered === '0' && includeReopened
+        ? { in: [0, 2] }
+        : isAnswered ? Number(isAnswered) : undefined,
+    post_qnatype: qnaType || undefined,
+    post_qnatarget: qnaTarget || undefined,
+    ...(search.trim() && {
+      OR: [
+        { post_title: { contains: search.trim() } },
+        { post_contents: { contains: search.trim() } },
+        { qnareply: { some: { reply_content: { contains: search.trim() } } } },
+      ],
+    }),
+  }
+}
 
-//   searchText: string | undefined,
-//   isAnswered: number | undefined,
-//   qnaType: string | undefined,
-//   qnaTarget: string | undefined,
-// ) {
-//   if (branch_id === 1) {
-//     if (searchType === 'writer') {
-//       const posts = await prisma.branchpost.findMany({
-//         take: pageSize,
-//         skip: (page - 1) * pageSize,
-//         where: {
-//           user_id: {
-//             contains: searchText,
-//           },
-//         },
-//         orderBy: {
-//           post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//         },
-//       })
-
-//       return posts
-//     } else if (searchType === 'content') {
-//       const posts = await prisma.branchpost.findMany({
-//         take: pageSize,
-//         skip: (page - 1) * pageSize,
-//         where: {
-//           OR: [
-//             {
-//               post_title: {
-//                 contains: searchText,
-//               },
-//             },
-//             {
-//               post_contents: {
-//                 contains: searchText,
-//               },
-//             },
-//           ],
-//         },
-//         orderBy: {
-//           post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//         },
-//       })
-
-//       return posts
-//     } else {
-//       const posts = await prisma.branchpost.findMany({
-//         take: pageSize,
-//         skip: (page - 1) * pageSize,
-//         orderBy: {
-//           post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//         },
-//       })
-
-//       return posts
-//     }
-//   }
-
-//   if (searchType === 'writer') {
-//     const posts = await prisma.branchpost.findMany({
-//       take: pageSize,
-//       skip: (page - 1) * pageSize,
-//       where: {
-//         branch_id,
-//         user_id: {
-//           contains: searchText,
-//         },
-//       },
-//       orderBy: {
-//         post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//       },
-//     })
-
-//     return posts
-//   } else if (searchType === 'content') {
-//     const posts = await prisma.branchpost.findMany({
-//       take: pageSize,
-//       skip: (page - 1) * pageSize,
-//       where: {
-//         branch_id,
-//         OR: [
-//           {
-//             post_title: {
-//               contains: searchText,
-//             },
-//           },
-//           {
-//             post_contents: {
-//               contains: searchText,
-//             },
-//           },
-//         ],
-//       },
-//       orderBy: {
-//         post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//       },
-//     })
-
-//     return posts
-//   } else {
-//     const posts = await prisma.branchpost.findMany({
-//       take: pageSize,
-//       skip: (page - 1) * pageSize,
-//       where: {
-//         branch_id,
-//       },
-//       orderBy: {
-//         post_upload_time: 'desc', // 'asc'로 설정하면 오래된 순으로 정렬
-//       },
-//     })
-
-//     return posts
-//   }
-// }
+// Match only the selected author's own reply, not every sibling on that question.
+export function getReplySearchConditions(params: QnaSearchParams): Prisma.qnareplyWhereInput {
+  const text = typeof params.search === 'string' ? params.search.trim() : ''
+  const qnapost = getQnaSearchConditions({ ...params, search: undefined })
+  if (!text) return { qnapost }
+  const match = { contains: text }
+  return {
+    qnapost,
+    OR: [
+      { reply_content: match },
+      { qnapost: { post_title: match } },
+      { qnapost: { post_contents: match } },
+    ],
+  }
+}
