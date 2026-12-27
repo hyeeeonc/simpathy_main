@@ -1,6 +1,7 @@
 'use client'
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import { ChangeEvent, FormEvent, useState } from 'react'
+import CommentSetting from './CommentSetting'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
@@ -35,6 +36,8 @@ const AdminBranchUpdateContainer = styled.div`
   background: white;
   border-radius: 10px;
   width: 1100px;
+  max-height: 90vh;
+  overflow-y: auto;
 
   z-index: 51;
 
@@ -51,7 +54,7 @@ const AdminBranchUpdateContainer = styled.div`
 
 interface BoardUpdateProps {
   isOpen: boolean
-  board: Board | undefined
+  board: Board
   grades: Grade[] | undefined
   categories: Category[] | undefined
   onClose: () => void
@@ -66,26 +69,8 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
   onClose,
   boardRefresh,
 }) => {
-  const [boardData, setBoardData] = useState<Board>({
-    board_id: 1,
-    board_name: '',
-    board_read_auth: 0,
-    board_write_auth: 0,
-    category_id: 0,
-    board_order: 0,
-  })
+  const [boardData, setBoardData] = useState<Board>(board)
 
-  useEffect(() => {
-    setBoardData(prevData => ({
-      ...prevData,
-      board_id: board?.board_id || 0,
-      board_name: board?.board_name || '',
-      board_read_auth: board?.board_read_auth || 0,
-      board_write_auth: board?.board_write_auth || 0,
-      category_id: board?.category_id || 0,
-      board_order: board?.board_order || 0,
-    }))
-  }, [board])
 
   const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
     setBoardData(prevData => ({
@@ -117,6 +102,7 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
           board_read_auth: boardData?.board_read_auth,
           board_write_auth: boardData?.board_write_auth,
           category_id: boardData?.category_id,
+          comments_enabled: boardData.comments_enabled,
         }),
       })
 
@@ -125,7 +111,7 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
         boardRefresh()
         onClose()
       } else {
-        alert('반영에 실패하였습니다.')
+        alert(response.status === 400 ? '쓰기 범위가 읽기 범위보다 넓습니다.' : '반영에 실패하였습니다.')
       }
     } catch (error: any) {
       alert('반영에 실패하였습니다.')
@@ -150,7 +136,7 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
                   <Input
                     value={boardData.board_name}
                     onChange={handleNameChange}
-                    label="대분류 이름"
+                    label="게시판 이름"
                     crossOrigin={undefined}
                   />
                 </ContentBoxCellContent>
@@ -194,6 +180,8 @@ const BoardUpdate: React.FC<BoardUpdateProps> = ({
                 </ContentBoxCellContent>
               </ContentBoxCellContentWrapper>
 
+              <CommentSetting enabled={boardData.comments_enabled}
+                onChange={comments_enabled => setBoardData(prev => ({ ...prev, comments_enabled }))} />
               <ContentBoxCellContentWrapper>
                 <ContentBoxCellContentTitle>대분류</ContentBoxCellContentTitle>
                 <ContentBoxCellContent>

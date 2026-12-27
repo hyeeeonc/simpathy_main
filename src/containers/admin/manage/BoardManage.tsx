@@ -1,16 +1,18 @@
 'use client'
 
+import CommentSetting from './CommentSetting'
 import styled from 'styled-components'
 import {
   ContentBoxCellContainer,
   ContentBoxCellContentContainer,
-  ContentBoxCellTitle,
+  ContentBoxSectionTitle,
   ContentBoxCellContentWrapper,
   ContentBoxCellContentTitle,
   ContentBoxCellContent,
   ContentBoxClickableContentWrapper,
 } from '@/components/ContentBox'
-import { ChangeEvent, useEffect, useState } from 'react'
+import { useBoardMenu } from '@/containers/common/NavBar/BoardMenu'
+import { ChangeEvent, Fragment, useState } from 'react'
 import { Board, Category } from '@/types/board'
 import { Grade } from '@/types/auth'
 import { Input } from '@material-tailwind/react'
@@ -93,19 +95,17 @@ const OrderButtonContainer = styled.div`
   }
 `
 
-const BoardManage = () => {
-  const [categories, setCategories] = useState<Category[]>()
-  const [boards, setBoards] = useState<Board[]>()
-  const [grades, setGrades] = useState<Grade[]>()
+const BoardManage = ({ grades }: { grades: Grade[] }) => {
+  const { boards, categories, refreshBoards, refreshCategories } = useBoardMenu()
+  const [movingBoard, setMovingBoard] = useState(false)
 
   const [newCategoryName, setNewCategoryName] = useState<string>('')
-  const [newBoard, setNewBoard] = useState<Board>({
-    board_id: 1,
+  const [draft, setNewBoard] = useState<Omit<Board, 'board_id' | 'board_order'>>({
     board_name: '',
     board_read_auth: 1,
     board_write_auth: 1,
-    category_id: 1,
-    board_order: 0,
+    category_id: 0,
+    comments_enabled: true,
   })
 
   const [categoryModalOpen, setCategoryModalOpen] = useState<boolean>(false)
@@ -118,39 +118,7 @@ const BoardManage = () => {
     setCategoryModalOpen(false)
   }
 
-  const getCategoryData = async () => {
-    const res = await fetch(`/api/board/getCategory`, { cache: 'no-store' })
-    const data = await res.json()
-    data.sort((a: Category, b: Category) => a.category_order - b.category_order)
-
-    setCategories(data)
-  }
-
-  const getBoardData = async () => {
-    const res = await fetch(`/api/board/getBoard`, { cache: 'no-store' })
-    const data = await res.json()
-    data.sort((a: Board, b: Board) => {
-      if (a.category_id === b.category_id) {
-        return a.board_order - b.board_order
-      }
-      return a.category_id - b.category_id
-    })
-    setBoards(data)
-  }
-
-  const getGradeData = async () => {
-    const res = await fetch(`/api/user/grade/getUserGradeAll`, {
-      cache: 'no-store',
-    })
-    const data = await res.json()
-    setGrades(data)
-  }
-
-  useEffect(() => {
-    getCategoryData()
-    getBoardData()
-    getGradeData()
-  }, [])
+  const newBoard = { ...draft, category_id: draft.category_id || categories[0]?.category_id || 0 }
 
   const handleCategoryNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNewCategoryName(e.target.value)
@@ -162,13 +130,6 @@ const BoardManage = () => {
       return
     }
 
-    const maxOrder = findMaxCategoryOrder()
-
-    if (maxOrder === null) {
-      alert('카테고리 추가에 실패했습니다.')
-      return
-    }
-
     const res = await fetch(`/api/board/addCategory`, {
       method: 'POST',
       headers: {
@@ -176,13 +137,12 @@ const BoardManage = () => {
       },
       body: JSON.stringify({
         category_name: newCategoryName,
-        category_order: maxOrder + 1,
       }),
     })
 
     if (res.ok) {
       alert('카테고리 추가가 완료되었습니다.')
-      getCategoryData()
+      refreshCategories()
       setNewCategoryName('')
     } else {
       alert('카테고리 추가에 실패했습니다.')
@@ -204,91 +164,39 @@ const BoardManage = () => {
     }))
   }
 
-  const findMaxBoardOrder = (category_id: number) => {
-    if (!boards || boards.length === 0) {
-      return null
-    }
-
-    const filteredBoards = boards.filter(
-      board => board.category_id === category_id,
-    )
-
-    if (filteredBoards.length === 0) {
-      return null
-    }
-
-    const maxBoardOrder = Math.max(
-      ...filteredBoards.map(board => board.board_order),
-    )
-
-    return maxBoardOrder
-  }
-
   const addBoard = async () => {
-    if (
-      Object.entries(newBoard).some(
-        ([key, value]) => key !== 'board_id' && key !== 'board_order' && !value,
-      )
-    ) {
+    if (!newBoard.board_name.trim() || !newBoard.category_id ||
+        !newBoard.board_read_auth || !newBoard.board_write_auth) {
       alert('모든 값을 입력해주세요.')
       return
     }
-
-    const maxOrder = findMaxBoardOrder(newBoard.category_id)
-    const targetOrder = maxOrder === null ? 0 : maxOrder + 1
 
     const res = await fetch(`/api/board/addBoard`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        board_id: newBoard.board_id,
-        board_name: newBoard.board_name,
-        board_read_auth: newBoard.board_read_auth,
-        board_write_auth: newBoard.board_write_auth,
-        category_id: newBoard.category_id,
-        board_order: targetOrder,
-      }),
+      body: JSON.stringify(newBoard),
     })
 
     if (res.ok) {
       alert('게시판 추가가 완료되었습니다.')
-      getBoardData() // 데이터를 업데이트하는 함수 호출
+      refreshBoards()
       setNewBoard({
-        board_id: 1,
         board_name: '',
         board_read_auth: 1,
         board_write_auth: 1,
-        category_id: 1,
-        board_order: 1,
+        category_id: categories[0]?.category_id ?? 0,
+        comments_enabled: true,
       })
     } else {
-      alert('게시판 추가에 실패했습니다.')
+      alert(res.status === 400 ? '쓰기 범위가 읽기 범위보다 넓습니다.' : '게시판 추가에 실패했습니다.')
     }
   }
 
-  const findMaxCategoryOrder = () => {
-    if (!categories || categories.length === 0) {
-      return null
-    }
-
-    const maxCategoryOrder = Math.max(
-      ...categories.map(category => category.category_order),
-    )
-
-    return maxCategoryOrder
-  }
-
-  const changeCategoryOrder = async (
-    id: number,
-    order: number,
-    change: number,
-  ) => {
-    const maxOrder = findMaxCategoryOrder()
-    if ((order == 0 && change == -1) || (order == maxOrder && change == 1)) {
-      return
-    }
+  const changeCategoryOrder = async (id: number, change: number) => {
+    const index = categories.findIndex(category => category.category_id === id)
+    if (index < 0 || !categories[index + change]) return
 
     const res = await fetch(`/api/board/changeCategoryOrder`, {
       method: 'PUT',
@@ -303,54 +211,40 @@ const BoardManage = () => {
 
     if (res.ok) {
       alert('카테고리 순서 변경이 완료되었습니다.')
-      getCategoryData() // 데이터를 업데이트하는 함수 호출
+      refreshCategories()
     } else {
       alert('카테고리 순서 변경에 실패했습니다.')
     }
   }
 
-  const changeBoardOrder = async (
-    board_id: number,
-    category_id: number,
-    order: number,
-    change: number,
-  ) => {
-    const maxOrder = findMaxBoardOrder(category_id)
-    if ((order == 0 && change == -1) || (order == maxOrder && change == 1)) {
-      return
-    }
-
-    const res = await fetch(`/api/board/changeBoardOrder`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        board_id: board_id,
-        change: change,
-      }),
-    })
-
-    if (res.ok) {
-      alert('게시판 순서 변경이 완료되었습니다.')
-      getBoardData() // 데이터를 업데이트하는 함수 호출
-    } else {
-      alert('게시판 순서 변경에 실패했습니다.')
+  const changeBoardOrder = async (boardId: number, neighbor: Board | undefined, change: 1 | -1) => {
+    if (!neighbor || movingBoard) return
+    setMovingBoard(true)
+    try {
+      const res = await fetch('/api/board/changeBoardOrder', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ board_id: boardId, neighbor_id: neighbor.board_id, change }),
+      })
+      if (res.ok || res.status === 409 || res.status === 404) await refreshBoards()
+      if (res.ok) alert('게시판 순서 변경이 완료되었습니다.')
+      else if (res.status === 409 || res.status === 404) alert('목록이 변경되었습니다. 순서를 다시 확인해 주세요.')
+      else alert('게시판 순서 변경에 실패했습니다.')
+    } catch {
+      alert('게시판 순서를 확인하지 못했습니다. 새로고침해 주세요.')
+    } finally {
+      setMovingBoard(false)
     }
   }
 
   return (
     <ContentBoxCellContainer>
       <ContentBoxCellContentContainer>
-        <ContentBoxCellContentWrapper>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            게시판 편집
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle>게시판 편집</ContentBoxSectionTitle>
         <div style={{ padding: '20px' }}>
-          {categories?.map((category, index) => (
-            <>
-              <CategoryItems key={index}>
+          {categories.map(category => (
+            <Fragment key={category.category_id}>
+              <CategoryItems>
                 <CategoryTitle
                   onClick={() => {
                     setCategoryModalOpen(true)
@@ -364,7 +258,6 @@ const BoardManage = () => {
                     onClick={() =>
                       changeCategoryOrder(
                         category.category_id,
-                        category.category_order,
                         1,
                       )
                     }
@@ -380,7 +273,6 @@ const BoardManage = () => {
                     onClick={() =>
                       changeCategoryOrder(
                         category.category_id,
-                        category.category_order,
                         -1,
                       )
                     }
@@ -394,92 +286,72 @@ const BoardManage = () => {
                   </svg>
                 </OrderButtonContainer>
               </CategoryItems>
-              {boards?.map((board, index) => (
-                <>
-                  {board.category_id === category.category_id && (
-                    <BoardItems>
-                      <BoardTitle
-                        key={index}
-                        onClick={() => {
-                          setBoardModalOpen(true)
-                          setBoardModalElement(board)
-                        }}
-                      >
-                        ┕
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M7 22v-16h14v7.543c0 4.107-6 2.457-6 2.457s1.518 6-2.638 6h-5.362zm16-7.614v-10.386h-18v20h8.189c3.163 0 9.811-7.223 9.811-9.614zm-10 1.614h-4v-1h4v1zm6-4h-10v1h10v-1zm0-3h-10v1h10v-1zm1-7h-17v19h-2v-21h19v2z" />
-                        </svg>
-                        {board.board_name}
-                      </BoardTitle>
-                      <OrderButtonContainer>
-                        <svg
-                          onClick={() =>
-                            changeBoardOrder(
-                              board.board_id,
-                              board.category_id,
-                              board.board_order,
-                              1,
-                            )
-                          }
-                          width="16" // 변경된 너비
-                          height="16" // 변경된 높이
-                          viewBox="0 0 24 24" // viewBox 추가 및 설정
-                          fillRule="evenodd"
-                          clipRule="evenodd"
-                        >
-                          <path d="M23.245 4l-11.245 14.374-11.219-14.374-.781.619 12 15.381 12-15.391-.755-.609z" />
-                        </svg>
-                        <svg
-                          onClick={() =>
-                            changeBoardOrder(
-                              board.board_id,
-                              board.category_id,
-                              board.board_order,
-                              -1,
-                            )
-                          }
-                          width="16" // 변경된 너비
-                          height="16" // 변경된 높이
-                          viewBox="0 0 24 24" // viewBox 추가 및 설정
-                          fillRule="evenodd"
-                          clipRule="evenodd"
-                        >
-                          <path d="M23.245 20l-11.245-14.374-11.219 14.374-.781-.619 12-15.381 12 15.391-.755.609z" />
-                        </svg>
-                      </OrderButtonContainer>
-                    </BoardItems>
-                  )}
-                </>
+              {boards.filter(board => board.category_id === category.category_id).map((board, index, group) => (
+                <BoardItems key={board.board_id}>
+                  <BoardTitle
+                    onClick={() => {
+                      setBoardModalOpen(true)
+                      setBoardModalElement(board)
+                    }}
+                  >
+                    ┕
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M7 22v-16h14v7.543c0 4.107-6 2.457-6 2.457s1.518 6-2.638 6h-5.362zm16-7.614v-10.386h-18v20h8.189c3.163 0 9.811-7.223 9.811-9.614zm-10 1.614h-4v-1h4v1zm6-4h-10v1h10v-1zm0-3h-10v1h10v-1zm1-7h-17v19h-2v-21h19v2z" />
+                    </svg>
+                    {board.board_name}
+                    <span className="ml-2 whitespace-nowrap text-xs text-gray-600">{board.comments_enabled ? '댓글 사용' : '댓글 꺼짐'}</span>
+                  </BoardTitle>
+                  <OrderButtonContainer>
+                    <button
+                      type="button"
+                      aria-label={`${board.board_name} 아래로`}
+                      disabled={movingBoard || !group[index + 1]}
+                      className="disabled:opacity-30 disabled:pointer-events-none"
+                      onClick={() => changeBoardOrder(board.board_id, group[index + 1], 1)}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fillRule="evenodd" clipRule="evenodd">
+                        <path d="M23.245 4l-11.245 14.374-11.219-14.374-.781.619 12 15.381 12-15.391-.755-.609z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${board.board_name} 위로`}
+                      disabled={movingBoard || !group[index - 1]}
+                      className="disabled:opacity-30 disabled:pointer-events-none"
+                      onClick={() => changeBoardOrder(board.board_id, group[index - 1], -1)}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fillRule="evenodd" clipRule="evenodd">
+                        <path d="M23.245 20l-11.245-14.374-11.219 14.374-.781-.619 12-15.381 12 15.391-.755.609z" />
+                      </svg>
+                    </button>
+                  </OrderButtonContainer>
+                </BoardItems>
               ))}
-            </>
+            </Fragment>
           ))}
         </div>
-        <CategoryUpdate
+        {categoryModalOpen && categoryModalElement && <CategoryUpdate
           isOpen={categoryModalOpen}
           category={categoryModalElement}
           onClose={onClose}
-          categoryRefresh={getCategoryData}
-        />
+          categoryRefresh={refreshCategories}
+        />}
 
-        <BoardUpdate
+        {boardModalOpen && boardModalElement && <BoardUpdate
           isOpen={boardModalOpen}
           board={boardModalElement}
           grades={grades}
           categories={categories}
           onClose={onClose}
-          boardRefresh={getBoardData}
-        />
+          boardRefresh={refreshBoards}
+        />}
 
-        <ContentBoxCellContentWrapper style={{ marginTop: '40px' }}>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            새 대분류 등록
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle spaced>새 대분류 등록</ContentBoxSectionTitle>
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>이름</ContentBoxCellContentTitle>
           <ContentBoxCellContent>
@@ -505,11 +377,7 @@ const BoardManage = () => {
           대분류 추가
         </ContentBoxClickableContentWrapper>
 
-        <ContentBoxCellContentWrapper style={{ marginTop: '40px' }}>
-          <ContentBoxCellContentTitle style={{ color: 'black' }}>
-            새 게시판 등록
-          </ContentBoxCellContentTitle>
-        </ContentBoxCellContentWrapper>
+        <ContentBoxSectionTitle spaced>새 게시판 등록</ContentBoxSectionTitle>
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>이름</ContentBoxCellContentTitle>
           <ContentBoxCellContent>
@@ -554,6 +422,8 @@ const BoardManage = () => {
             </select>
           </ContentBoxCellContent>
         </ContentBoxCellContentWrapper>
+        <CommentSetting enabled={newBoard.comments_enabled}
+          onChange={comments_enabled => setNewBoard(prev => ({ ...prev, comments_enabled }))} />
         <ContentBoxCellContentWrapper>
           <ContentBoxCellContentTitle>대분류</ContentBoxCellContentTitle>
           <ContentBoxCellContent>
@@ -562,7 +432,7 @@ const BoardManage = () => {
               value={newBoard.category_id}
               onChange={handleSelectChange}
             >
-              {categories?.map((category, index) => (
+              {categories.map((category, index) => (
                 <option key={index} value={category.category_id}>
                   {category.category_name}
                 </option>

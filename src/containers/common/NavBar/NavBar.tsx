@@ -1,5 +1,6 @@
 'use client'
 
+import { CalendarDaysIcon } from '@heroicons/react/24/outline'
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   Drawer,
@@ -14,7 +15,7 @@ import {
 } from '@material-tailwind/react'
 import { styled } from 'styled-components'
 import Link from 'next/link'
-import { Board, Category } from '@/types/board'
+import { useBoardMenu } from './BoardMenu'
 
 const NavButtonFixer = styled.div`
   display: flex;
@@ -90,8 +91,7 @@ interface NavBarProps {
 
 export function NavBar({ activeBoards }: NavBarProps) { 
   const [open, setOpen] = React.useState(false)
-  const [categories, setCategories] = useState<Category[]>()
-  const [boards, setBoards] = useState<Board[]>()
+  const { categories, boards } = useBoardMenu()
   const openDrawer = () => setOpen(true)
   const closeDrawer = () => setOpen(false)
 
@@ -109,32 +109,8 @@ export function NavBar({ activeBoards }: NavBarProps) {
     } else {
       openScroll()
     }
-  }, [open])
-
-  const getCategoryData = async () => {
-    const res = await fetch(`/api/board/getCategory`, { cache: 'no-store' })
-    const data = await res.json()
-    data.sort((a: Category, b: Category) => a.category_order - b.category_order)
-
-    setCategories(data)
-  }
-
-  const getBoardData = async () => {
-    const res = await fetch(`/api/board/getBoard`, { cache: 'no-store' })
-    const data = await res.json()
-    data.sort((a: Board, b: Board) => {
-      if (a.category_id === b.category_id) {
-        return a.board_order - b.board_order
-      }
-      return a.category_id - b.category_id
-    })
-    setBoards(data)
-  }
-
-  useEffect(() => {
-    getCategoryData()
-    getBoardData()
-  }, [])
+    return openScroll
+  }, [open, lockScroll, openScroll])
 
   return (
     <React.Fragment>
@@ -195,27 +171,6 @@ export function NavBar({ activeBoards }: NavBarProps) {
             </ListItem>
           </Link>
 
-          {/* <Link href={'/consulting'}>
-            <ListItem onClick={closeDrawer}>
-              <ListItemPrefix>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-6 h-6"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"
-                  />
-                </svg>
-              </ListItemPrefix>
-              상담 신청
-            </ListItem>
-          </Link> */}
 
           <Link href={'/board'}>
             <ListItem onClick={closeDrawer}>
@@ -234,23 +189,6 @@ export function NavBar({ activeBoards }: NavBarProps) {
             </ListItem>
           </Link>
 
-          {/* <Link href={'/board/branch'}>
-            <ListItem onClick={closeDrawer}>
-              <ListItemPrefix>
-                <svg
-                  style={{ opacity: 0.62 }}
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M21 3c0-1.657-1.343-3-3-3s-3 1.343-3 3c0 1.323.861 2.433 2.05 2.832.168 4.295-2.021 4.764-4.998 5.391-1.709.36-3.642.775-5.052 2.085v-7.492c1.163-.413 2-1.511 2-2.816 0-1.657-1.343-3-3-3s-3 1.343-3 3c0 1.305.837 2.403 2 2.816v12.367c-1.163.414-2 1.512-2 2.817 0 1.657 1.343 3 3 3s3-1.343 3-3c0-1.295-.824-2.388-1.973-2.808.27-3.922 2.57-4.408 5.437-5.012 3.038-.64 6.774-1.442 6.579-7.377 1.141-.425 1.957-1.514 1.957-2.803zm-16.8 0c0-.993.807-1.8 1.8-1.8s1.8.807 1.8 1.8-.807 1.8-1.8 1.8-1.8-.807-1.8-1.8zm3.6 18c0 .993-.807 1.8-1.8 1.8s-1.8-.807-1.8-1.8.807-1.8 1.8-1.8 1.8.807 1.8 1.8zm10.2-16.2c-.993 0-1.8-.807-1.8-1.8s.807-1.8 1.8-1.8 1.8.807 1.8 1.8-.807 1.8-1.8 1.8z" />
-                </svg>
-              </ListItemPrefix>
-              복습 영상 게시판
-            </ListItem>
-          </Link> */}
-
           <Link href={'/board/qna'}>
             <ListItem onClick={closeDrawer}>
               <ListItemPrefix>
@@ -268,46 +206,53 @@ export function NavBar({ activeBoards }: NavBarProps) {
             </ListItem>
           </Link>
 
+          <Link href="/board/makeup">
+            <ListItem onClick={closeDrawer}>
+              <ListItemPrefix>
+                <CalendarDaysIcon className="h-6 w-6 text-gray-700" />
+              </ListItemPrefix>
+              보강 신청
+            </ListItem>
+          </Link>
+
           <NavCommonBoardConatiner>
-            {categories?.map((category, categoryIndex) => (
-              <>
-                <NavCategoryContainer key={categoryIndex}>
+            {categories.map(category => (
+              <React.Fragment key={category.category_id}>
+                <NavCategoryContainer>
                   {category.category_name}
                 </NavCategoryContainer>
 
-                {boards?.map((board, boardIndex) => (
-                  <div key={`${categoryIndex}-${boardIndex}`}>
-                    {board.category_id === category.category_id && (
-                      <NavBoardContainer>
-                        ┕
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M7 22v-16h14v7.543c0 4.107-6 2.457-6 2.457s1.518 6-2.638 6h-5.362zm16-7.614v-10.386h-18v20h8.189c3.163 0 9.811-7.223 9.811-9.614zm-10 1.614h-4v-1h4v1zm6-4h-10v1h10v-1zm0-3h-10v1h10v-1zm1-7h-17v19h-2v-21h19v2z" />
-                        </svg>
-                        <Link
-                          onClick={closeDrawer}
-                          href={`/board/${board.board_id}`}
-                        >
-                          <NavBoardName>
-                            {board.board_name}
-                            {activeBoards.some(
-                              (b) => b.board_id === board.board_id
-                            ) && (
-                              <span style={{ marginLeft: "4px", color: "red", fontSize: "11px", verticalAlign: "middle", display: "inline-block" }}>
-                                🅝
-                              </span>
-                            )}
-                          </NavBoardName>
-                        </Link>
-                      </NavBoardContainer>
-                    )}
+                {boards.filter(board => board.category_id === category.category_id).map(board => (
+                  <div key={board.board_id}>
+                    <NavBoardContainer>
+                      ┕
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M7 22v-16h14v7.543c0 4.107-6 2.457-6 2.457s1.518 6-2.638 6h-5.362zm16-7.614v-10.386h-18v20h8.189c3.163 0 9.811-7.223 9.811-9.614zm-10 1.614h-4v-1h4v1zm6-4h-10v1h10v-1zm0-3h-10v1h10v-1zm1-7h-17v19h-2v-21h19v2z" />
+                      </svg>
+                      <Link
+                        onClick={closeDrawer}
+                        href={`/board/${board.board_id}`}
+                      >
+                        <NavBoardName>
+                          {board.board_name}
+                          {activeBoards.some(
+                            (b) => b.board_id === board.board_id
+                          ) && (
+                            <span style={{ marginLeft: "4px", color: "red", fontSize: "11px", verticalAlign: "middle", display: "inline-block" }}>
+                              🅝
+                            </span>
+                          )}
+                        </NavBoardName>
+                      </Link>
+                    </NavBoardContainer>
                   </div>
                 ))}
-              </>
+              </React.Fragment>
             ))}
           </NavCommonBoardConatiner>
         </List>
